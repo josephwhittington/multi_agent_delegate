@@ -10,9 +10,9 @@ from pathlib import Path
 
 import pytest
 
-from local_delegate.contracts import MetricsQuery, Status, TaskType
-from local_delegate.contracts.fakes import FakeClock
-from local_delegate.storage import SqliteStore
+from multi_agent_delegate.contracts import MetricsQuery, Status, TaskType
+from multi_agent_delegate.contracts.fakes import FakeClock
+from multi_agent_delegate.storage import SqliteStore
 
 from .conftest import StoreFactory
 from .helpers import make_job, make_key, make_result, make_sample

@@ -1,5 +1,5 @@
 {
-  "report_schema": "local_delegate.evals.run/1",
+  "report_schema": "multi_agent_delegate.evals.run/1",
   "environment": "fake",
   "notice": "FAKE ENVIRONMENT: every number in this report comes from a scripted fake service with deterministic delays. It is NOT a quality or performance measurement of any model or GPU.",
   "generated_at": "2026-12-05T19:53:12+00:00",

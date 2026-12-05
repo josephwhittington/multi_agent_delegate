@@ -5,17 +5,17 @@
 Print the exact command for your shell (paths with spaces and apostrophes are quoted correctly):
 
 ```
-uv run local-delegate-cli install-snippet            # detects the shell
-uv run local-delegate-cli install-snippet --shell all
+uv run multi-agent-delegate-cli install-snippet            # detects the shell
+uv run multi-agent-delegate-cli install-snippet --shell all
 ```
 
-Example output for `C:\Users\Jane Doe\My Projects\local_delegate`:
+Example output for `C:\Users\Jane Doe\My Projects\multi_agent_delegate`:
 
 | Shell | Command |
 |---|---|
-| PowerShell | `claude mcp add --scope user local-delegate '--' uv run --directory 'C:\Users\Jane Doe\My Projects\local_delegate' local-delegate` |
-| cmd.exe | `claude mcp add --scope user local-delegate -- uv run --directory "C:\Users\Jane Doe\My Projects\local_delegate" local-delegate` |
-| bash | `claude mcp add --scope user local-delegate -- uv run --directory 'C:\Users\Jane Doe\My Projects\local_delegate' local-delegate` |
+| PowerShell | `claude mcp add --scope user multi-agent-delegate '--' uv run --directory 'C:\Users\Jane Doe\My Projects\multi_agent_delegate' multi-agent-delegate` |
+| cmd.exe | `claude mcp add --scope user multi-agent-delegate -- uv run --directory "C:\Users\Jane Doe\My Projects\multi_agent_delegate" multi-agent-delegate` |
+| bash | `claude mcp add --scope user multi-agent-delegate -- uv run --directory 'C:\Users\Jane Doe\My Projects\multi_agent_delegate' multi-agent-delegate` |
 
 Quoting rules:
 - PowerShell: single quotes, embedded `'` (and typographic single quotes) doubled. The `--` is quoted
@@ -29,17 +29,17 @@ PowerShell and cmd quoting are verified by tests that run the generated line in 
 
 ## Configuration
 
-Source order: `--config PATH` > env `LOCAL_DELEGATE_CONFIG` > `%APPDATA%\local_delegate\config.toml`
-(POSIX: `~/.config/local_delegate/config.toml`, honouring `XDG_CONFIG_HOME`) > built-in defaults.
+Source order: `--config PATH` > env `MULTI_AGENT_DELEGATE_CONFIG` > `%APPDATA%\multi_agent_delegate\config.toml`
+(POSIX: `~/.config/multi_agent_delegate/config.toml`, honouring `XDG_CONFIG_HOME`) > built-in defaults.
 The TOML mirrors `contracts.AppConfig`; unknown keys are rejected. A relative `storage.path` resolves
-against the data dir `%LOCALAPPDATA%\local_delegate` (POSIX: `~/.local/share/local_delegate`).
+against the data dir `%LOCALAPPDATA%\multi_agent_delegate` (POSIX: `~/.local/share/multi_agent_delegate`).
 
 TOML tip for Windows paths: `'C:\Users\me\proj'` (literal string) keeps backslashes; a path containing
 an apostrophe needs a basic string with doubled backslashes: `"C:\\Users\\O'Brien\\proj"`.
 
 Configuration errors are printed to stderr with the offending key (values are never echoed) and exit 2.
 
-## CLI (`local-delegate-cli`)
+## CLI (`multi-agent-delegate-cli`)
 
 | Command | Purpose | Exit codes |
 |---|---|---|
@@ -50,11 +50,11 @@ Configuration errors are printed to stderr with the offending key (values are ne
 | `install-snippet [--shell powershell\|cmd\|bash\|all] [--directory DIR]` | registration command | 0 / 2 |
 | `stats [--since EPOCH] [--task-type T]` | metrics JSON (token savings are estimates) | 0 / 1 / 2 |
 
-`--config` and `--fake` (or `LOCAL_DELEGATE_FAKE_SERVICE=1`) work before or after the subcommand.
+`--config` and `--fake` (or `MULTI_AGENT_DELEGATE_FAKE_SERVICE=1`) work before or after the subcommand.
 
-## Server (`local-delegate`)
+## Server (`multi-agent-delegate`)
 
-`local-delegate [--config PATH] [--fake] [--log-level LEVEL]` serves MCP over stdio. Built on the MCP
+`multi-agent-delegate [--config PATH] [--fake] [--log-level LEVEL]` serves MCP over stdio. Built on the MCP
 Python SDK 2.x (`mcp.server.mcpserver.MCPServer`, the renamed `FastMCP`).
 
 Tools: `delegate_task(request)`, `delegate_batch(tasks, fail_fast=false)`, `summarize_files`,

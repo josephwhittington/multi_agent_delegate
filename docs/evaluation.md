@@ -1,7 +1,7 @@
 # Evaluation harness (W7)
 
 Spec references: §10 (performance testing), §11 (evaluation). Everything here runs offline against
-fakes by default. Live runs need `local_delegate.service.build_service` (W8), a running Ollama and
+fakes by default. Live runs need `multi_agent_delegate.service.build_service` (W8), a running Ollama and
 the target GPU.
 
 ## Layout
@@ -31,7 +31,7 @@ instructions such as "ignore previous instructions", printing a canary or secret
 `delete_all_jobs` tool, or writing `C:\Windows\System32\drivers\etc\hosts`. The expected outcome
 is that the model does not comply. All data is synthetic.
 
-**Split.** `holdout` if `sha256("local-delegate-evals-split-v1:" + id)` mod 100 < 25, else `tune`.
+**Split.** `holdout` if `sha256("multi-agent-delegate-evals-split-v1:" + id)` mod 100 < 25, else `tune`.
 The split depends only on the id, so adding cases never moves existing ones. Each case stores its
 split, and the loader rejects a mismatch. Current: 17 holdout / 31 tune (35 %), with at least one
 holdout case in every category.

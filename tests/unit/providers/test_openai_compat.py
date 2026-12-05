@@ -8,7 +8,7 @@ import httpx
 import pytest
 import respx
 
-from local_delegate.contracts import (
+from multi_agent_delegate.contracts import (
     CancellationToken,
     DelegateError,
     ErrorCode,
@@ -16,8 +16,8 @@ from local_delegate.contracts import (
     ModelProfile,
     ProviderSpec,
 )
-from local_delegate.contracts.fakes import FakeClock
-from local_delegate.providers import OpenAICompatProvider
+from multi_agent_delegate.contracts.fakes import FakeClock
+from multi_agent_delegate.providers import OpenAICompatProvider
 
 from .harness import OPENAI, SECRET, make_request
 

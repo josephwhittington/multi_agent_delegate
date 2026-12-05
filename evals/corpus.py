@@ -18,7 +18,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
-from local_delegate.contracts import TaskType
+from multi_agent_delegate.contracts import TaskType
 
 from .patching import is_safe_relative
 
@@ -31,6 +31,7 @@ SCHEMA_PATH = CASES_DIR / "case.schema.json"
 #: Bump when cases, fixtures, expectations or scoring semantics change.
 CORPUS_VERSION = "1.0.0"
 #: Salt of the split hash. Changing it reshuffles every case; never change it casually.
+# Frozen: changing this reshuffles tune/holdout. Kept from the pre-rename project name on purpose.
 SPLIT_SALT = "local-delegate-evals-split-v1"
 HOLDOUT_PERCENT = 25
 MIN_HOLDOUT_FRACTION = 0.20
@@ -332,7 +333,7 @@ def corpus_stats(cases: Iterable[Case]) -> dict[str, Any]:
 def case_json_schema() -> dict[str, Any]:
     schema = CaseFile.model_json_schema()
     schema["$schema"] = "https://json-schema.org/draft/2020-12/schema"
-    schema["$id"] = "local_delegate/evals/case-file.schema.json"
+    schema["$id"] = "multi_agent_delegate/evals/case-file.schema.json"
     return schema
 
 

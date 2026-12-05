@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import pytest
 
-from local_delegate.contracts import CancellationToken, Deadline, DelegateError, ErrorCode
-from local_delegate.contracts.fakes import FakeClock
+from multi_agent_delegate.contracts import CancellationToken, Deadline, DelegateError, ErrorCode
+from multi_agent_delegate.contracts.fakes import FakeClock
 
 
 def test_cancel_is_idempotent_and_runs_callbacks_once() -> None:

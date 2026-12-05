@@ -7,9 +7,9 @@ import asyncio
 
 import pytest
 
-from local_delegate.contracts import DelegateError, ErrorCode, Scheduler, SchedulerSpec
-from local_delegate.contracts.errors import ErrorInfo
-from local_delegate.contracts.models import (
+from multi_agent_delegate.contracts import DelegateError, ErrorCode, Scheduler, SchedulerSpec
+from multi_agent_delegate.contracts.errors import ErrorInfo
+from multi_agent_delegate.contracts.models import (
     BatchRequest,
     Priority,
     ResourceEstimate,
@@ -18,7 +18,7 @@ from local_delegate.contracts.models import (
     TaskResult,
     Timing,
 )
-from local_delegate.scheduling import AsyncScheduler, ResourcePool
+from multi_agent_delegate.scheduling import AsyncScheduler, ResourcePool
 
 from .conftest import Harness, assert_legal_history, estimator, req, settle
 

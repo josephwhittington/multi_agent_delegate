@@ -1,8 +1,8 @@
 # Providers (W1)
 
-`local_delegate.providers` turns configured `ProviderSpec`s into `contracts.Provider` adapters, keeps a
+`multi_agent_delegate.providers` turns configured `ProviderSpec`s into `contracts.Provider` adapters, keeps a
 data-driven model registry, and enforces the remote-inference policy. It imports only
-`local_delegate.contracts`, the standard library and `httpx`.
+`multi_agent_delegate.contracts`, the standard library and `httpx`.
 
 ## Public API
 

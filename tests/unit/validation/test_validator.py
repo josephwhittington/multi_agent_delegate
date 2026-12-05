@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 
-from local_delegate.contracts import (
+from multi_agent_delegate.contracts import (
     AppConfig,
     CancellationToken,
     ClassifyOutput,
@@ -37,7 +37,7 @@ from local_delegate.contracts import (
     Validator,
     WorkspaceSpec,
 )
-from local_delegate.validation.validator import OutputValidator
+from multi_agent_delegate.validation.validator import OutputValidator
 
 APP = b"def add(a, b):\n    return a + b\n"
 APP_SHA = hashlib.sha256(APP).hexdigest()

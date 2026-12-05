@@ -8,8 +8,8 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 from pydantic import ValidationError
 
-from local_delegate.contracts import DelegateError, ErrorCode, ErrorInfo
-from local_delegate.contracts.models import (
+from multi_agent_delegate.contracts import DelegateError, ErrorCode, ErrorInfo
+from multi_agent_delegate.contracts.models import (
     Artifact,
     ArtifactKind,
     BatchMetrics,
@@ -30,7 +30,7 @@ from local_delegate.contracts.models import (
     ValidationCheck,
     ValidationReport,
 )
-from local_delegate.mcp_server import format as fmt
+from multi_agent_delegate.mcp_server import format as fmt
 
 SHA = "a" * 64
 

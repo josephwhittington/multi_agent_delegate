@@ -6,9 +6,9 @@ import pytest
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
-from local_delegate.contracts import DelegateError, ErrorCode
-from local_delegate.contracts.models import MAX_BATCH_NODES
-from local_delegate.scheduling import validate_graph
+from multi_agent_delegate.contracts import DelegateError, ErrorCode
+from multi_agent_delegate.contracts.models import MAX_BATCH_NODES
+from multi_agent_delegate.scheduling import validate_graph
 
 from .conftest import req
 

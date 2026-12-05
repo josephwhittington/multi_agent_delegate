@@ -1,4 +1,4 @@
-# local-delegate
+# Multi Agent Delegate (`multi-agent-delegate`)
 
 An MCP server that lets Claude Code (or any MCP client) hand **bounded, verifiable** engineering
 tasks to models running on your own GPU through Ollama or an OpenAI-compatible local server:
@@ -27,7 +27,7 @@ per-requirement evidence, gate status and measured benchmark results, and
 2. Clone this repo, then in it:
    ```powershell
    uv sync --locked
-   uv run local-delegate-cli config init      # writes %APPDATA%\local_delegate\config.toml
+   uv run multi-agent-delegate-cli config init      # writes %APPDATA%\multi_agent_delegate\config.toml
    ```
 3. Edit the config: add at least one workspace (the folders the server may read) and set
    `default_workspace`. Workspaces are untrusted by default (no commands ever run in them).
@@ -47,13 +47,13 @@ per-requirement evidence, gate status and measured benchmark results, and
    [scheduler]
    global_slots = 2             # spec default; raise only after benchmarking
    ```
-4. Check it: `uv run local-delegate-cli doctor`
+4. Check it: `uv run multi-agent-delegate-cli doctor`
 5. Register it with Claude Code (prints the exact, correctly quoted command for your shell):
    ```powershell
-   uv run local-delegate-cli install-snippet --shell powershell
+   uv run multi-agent-delegate-cli install-snippet --shell powershell
    ```
    which looks like
-   `claude mcp add --scope user local-delegate -- uv run --directory "C:\path\to\local_delegate" local-delegate`
+   `claude mcp add --scope user multi-agent-delegate -- uv run --directory "C:\path\to\multi_agent_delegate" multi-agent-delegate`
 
 ## Tools
 
@@ -80,7 +80,7 @@ does not fit it is omitted with an explicit warning.
   repository code with your user rights; a temp copy is **not** a sandbox.
 - **Remote endpoints**: need `remote = true` on the provider, `allow_remote = true` in the config,
   **and** `allow_remote` on the request. There is no automatic cloud fallback.
-- **Storage**: SQLite (WAL) under `%LOCALAPPDATA%\local_delegate`. Metadata and metrics only by
+- **Storage**: SQLite (WAL) under `%LOCALAPPDATA%\multi_agent_delegate`. Metadata and metrics only by
   default; result content is cached only with `storage.store_content = true`.
 
 ## Development

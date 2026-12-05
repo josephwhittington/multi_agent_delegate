@@ -6,8 +6,8 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
-from local_delegate.contracts import Status
-from local_delegate.storage import INTERRUPTED_ERROR_CODE
+from multi_agent_delegate.contracts import Status
+from multi_agent_delegate.storage import INTERRUPTED_ERROR_CODE
 
 from .conftest import StoreFactory
 from .helpers import make_job

@@ -30,7 +30,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol
 
-from local_delegate.contracts import (
+from multi_agent_delegate.contracts import (
     BatchMetrics,
     BatchRequest,
     BatchResult,
@@ -55,7 +55,7 @@ from local_delegate.contracts import (
     ValidationCheck,
     ValidationReport,
 )
-from local_delegate.contracts.fakes import FakeClock, FakeProvider, FakeReply
+from multi_agent_delegate.contracts.fakes import FakeClock, FakeProvider, FakeReply
 
 from ..corpus import load_corpus
 from ..fake_service import FAKE_MODELS, bucket
@@ -72,7 +72,7 @@ from ..report import (
 )
 from .run import build_request, load_config, with_eval_workspaces
 
-REPORT_SCHEMA = "local_delegate.evals.bench/1"
+REPORT_SCHEMA = "multi_agent_delegate.evals.bench/1"
 DEFAULT_CONCURRENCY = (1, 2, 4)
 DEFAULT_CONTEXTS = (2048, 4096)
 DEFAULT_REPS = 3
@@ -771,7 +771,7 @@ async def amain(argv: Sequence[str] | None = None) -> int:
     args = parse_args(argv)
     modes = tuple(m for m in args.modes.split(",") if m)
     if args.live:
-        from local_delegate.service import build_service
+        from multi_agent_delegate.service import build_service
 
         config = load_config(args.config)
         service = await build_service(with_eval_workspaces(config, load_corpus()))

@@ -10,8 +10,8 @@ from typing import Any
 
 import pytest
 
-from local_delegate.contracts.fakes import FakeClock
-from local_delegate.storage import GpuSnapshot, PeakVramSampler, probe_gpu
+from multi_agent_delegate.contracts.fakes import FakeClock
+from multi_agent_delegate.storage import GpuSnapshot, PeakVramSampler, probe_gpu
 
 
 class _NvmlError(Exception):

@@ -1,5 +1,5 @@
 {
-  "$comment": "local_delegate schema_version 1.0",
+  "$comment": "multi_agent_delegate schema_version 1.0",
   "$defs": {
     "TokenCountSource": {
       "enum": [

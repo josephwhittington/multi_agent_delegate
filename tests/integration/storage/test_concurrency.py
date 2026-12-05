@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from local_delegate.contracts import DelegateError, ErrorCode, MetricsQuery, Status
+from multi_agent_delegate.contracts import DelegateError, ErrorCode, MetricsQuery, Status
 
 from .conftest import StoreFactory
 from .helpers import make_job, make_sample

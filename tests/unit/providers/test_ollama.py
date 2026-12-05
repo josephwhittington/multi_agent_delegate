@@ -8,10 +8,10 @@ import httpx
 import pytest
 import respx
 
-from local_delegate.contracts import CancellationToken, DelegateError, ErrorCode, ProviderSpec
-from local_delegate.contracts.fakes import FakeClock
-from local_delegate.providers import LoadedModel, OllamaProvider
-from local_delegate.providers.ollama import capabilities_from_metadata
+from multi_agent_delegate.contracts import CancellationToken, DelegateError, ErrorCode, ProviderSpec
+from multi_agent_delegate.contracts.fakes import FakeClock
+from multi_agent_delegate.providers import LoadedModel, OllamaProvider
+from multi_agent_delegate.providers.ollama import capabilities_from_metadata
 
 from .harness import OLLAMA, make_request
 

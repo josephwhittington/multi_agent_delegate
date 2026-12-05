@@ -9,7 +9,7 @@ from __future__ import annotations
 import httpx
 import pytest
 
-from local_delegate.contracts import (
+from multi_agent_delegate.contracts import (
     CancellationToken,
     ChatMessage,
     InferenceRequest,
@@ -17,7 +17,7 @@ from local_delegate.contracts import (
     SystemClock,
     TokenCountSource,
 )
-from local_delegate.providers import OllamaProvider
+from multi_agent_delegate.providers import OllamaProvider
 
 BASE_URL = "http://127.0.0.1:11434"
 MODEL = "qwen3:4b"

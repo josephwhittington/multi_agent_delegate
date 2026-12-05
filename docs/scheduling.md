@@ -1,7 +1,7 @@
 # Scheduling (W3)
 
-`local_delegate.scheduling` owns queueing, admission, deadlines, cancellation and DAG ordering. It
-imports only `local_delegate.contracts` and never inspects task outputs.
+`multi_agent_delegate.scheduling` owns queueing, admission, deadlines, cancellation and DAG ordering. It
+imports only `multi_agent_delegate.contracts` and never inspects task outputs.
 
 | Module | Public API |
 |---|---|

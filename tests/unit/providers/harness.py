@@ -9,7 +9,7 @@ from typing import Any
 import httpx
 import respx
 
-from local_delegate.contracts import (
+from multi_agent_delegate.contracts import (
     ChatMessage,
     Clock,
     InferenceRequest,
@@ -18,7 +18,7 @@ from local_delegate.contracts import (
     Provider,
     ProviderSpec,
 )
-from local_delegate.providers import OllamaProvider, OpenAICompatProvider
+from multi_agent_delegate.providers import OllamaProvider, OpenAICompatProvider
 
 SECRET = "SECRET-PROMPT-TEXT-do-not-leak"
 MODEL = "m1"

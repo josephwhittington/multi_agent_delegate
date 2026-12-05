@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from local_delegate.contracts.fakes import (
+from multi_agent_delegate.contracts.fakes import (
     FakeClock,
     FakeContextBuilder,
     FakeProvider,

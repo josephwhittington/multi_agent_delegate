@@ -8,9 +8,9 @@ import anyio
 import pytest
 from mcp.types import CallToolResult, TextContent
 
-from local_delegate.contracts import AppConfig, DelegateError, ErrorCode, LimitsSpec, WorkspaceSpec
-from local_delegate.contracts.fakes import FakeDelegateService
-from local_delegate.contracts.models import (
+from multi_agent_delegate.contracts import AppConfig, DelegateError, ErrorCode, LimitsSpec, WorkspaceSpec
+from multi_agent_delegate.contracts.fakes import FakeDelegateService
+from multi_agent_delegate.contracts.models import (
     JobSnapshot,
     Priority,
     Status,
@@ -20,8 +20,8 @@ from local_delegate.contracts.models import (
     TaskType,
     Timing,
 )
-from local_delegate.mcp_server import server as srv
-from local_delegate.mcp_server.server import TOOL_NAMES, RequestBuilder, build_server, parse_since
+from multi_agent_delegate.mcp_server import server as srv
+from multi_agent_delegate.mcp_server.server import TOOL_NAMES, RequestBuilder, build_server, parse_since
 
 WS = (WorkspaceSpec(id="ws", root="C:/Program Files/ws"), WorkspaceSpec(id="other", root="C:/other"))
 

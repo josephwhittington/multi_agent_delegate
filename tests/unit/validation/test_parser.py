@@ -9,7 +9,7 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from local_delegate.contracts import (
+from multi_agent_delegate.contracts import (
     DelegateError,
     ErrorCode,
     ExtractOutput,
@@ -20,7 +20,7 @@ from local_delegate.contracts import (
     TaskRequest,
     TaskType,
 )
-from local_delegate.validation.parser import (
+from multi_agent_delegate.validation.parser import (
     MAX_INPUT_CHARS,
     JsonOutputParser,
     extract_json_object,

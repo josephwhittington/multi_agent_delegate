@@ -8,9 +8,9 @@ import itertools
 import httpx
 import pytest
 
-from local_delegate.contracts import AppConfig, DelegateError, ErrorCode, ProviderSpec, TaskRequest, TaskType
-from local_delegate.contracts.fakes import FakeClock, FakeProvider
-from local_delegate.providers import OpenAICompatProvider, authorize_remote, is_remote_authorized
+from multi_agent_delegate.contracts import AppConfig, DelegateError, ErrorCode, ProviderSpec, TaskRequest, TaskType
+from multi_agent_delegate.contracts.fakes import FakeClock, FakeProvider
+from multi_agent_delegate.providers import OpenAICompatProvider, authorize_remote, is_remote_authorized
 
 REMOTE_URL = "https://inference.example.net"
 

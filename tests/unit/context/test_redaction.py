@@ -4,7 +4,7 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from local_delegate.context import REDACTION_RULES, redact
+from multi_agent_delegate.context import REDACTION_RULES, redact
 
 # Synthetic, non-functional credentials built at runtime so no scanner flags this file.
 GH = "ghp_" + "A1b2C3d4E5" * 4

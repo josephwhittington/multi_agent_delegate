@@ -21,7 +21,7 @@ from evals.scorers import (
     validate_json_schema,
 )
 
-from local_delegate.contracts import (
+from multi_agent_delegate.contracts import (
     ClassifyOutput,
     ErrorCode,
     ErrorInfo,

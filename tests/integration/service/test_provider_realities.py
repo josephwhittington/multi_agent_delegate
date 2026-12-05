@@ -5,9 +5,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from local_delegate.contracts import DelegateError, ErrorCode
-from local_delegate.contracts.fakes import FakeClock, FakeOutputParser, FakeProvider, FakeReply
-from local_delegate.contracts.models import (
+from multi_agent_delegate.contracts import DelegateError, ErrorCode
+from multi_agent_delegate.contracts.fakes import FakeClock, FakeOutputParser, FakeProvider, FakeReply
+from multi_agent_delegate.contracts.models import (
     InferenceRequest,
     InferenceResponse,
     ModelCapabilities,
@@ -15,7 +15,7 @@ from local_delegate.contracts.models import (
     Status,
     TaskType,
 )
-from local_delegate.service.app import MIN_OUTPUT_TOKENS
+from multi_agent_delegate.service.app import MIN_OUTPUT_TOKENS
 
 from .conftest import Factory, make_request, smart_reply
 

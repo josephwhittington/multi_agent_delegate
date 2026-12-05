@@ -5,9 +5,9 @@ from pathlib import Path
 
 import pytest
 
-from local_delegate.context import CharRatioEstimator, WorkspaceContextBuilder
-from local_delegate.contracts import ContextBuilder, DelegateError, ErrorCode
-from local_delegate.contracts.models import ContextBundle, TokenCountSource
+from multi_agent_delegate.context import CharRatioEstimator, WorkspaceContextBuilder
+from multi_agent_delegate.contracts import ContextBuilder, DelegateError, ErrorCode
+from multi_agent_delegate.contracts.models import ContextBundle, TokenCountSource
 
 from .conftest import BuilderFactory
 from .helpers import req, write
@@ -201,7 +201,7 @@ async def test_case_alias_reported_not_silently_dropped(make_builder: BuilderFac
 
 
 async def test_hash_limit_oversize(ws_root: Path) -> None:
-    from local_delegate.contracts import AppConfig, WorkspaceSpec
+    from multi_agent_delegate.contracts import AppConfig, WorkspaceSpec
 
     write(ws_root, "big.bin", b"x" * 100)
     b = WorkspaceContextBuilder(AppConfig(workspaces=(WorkspaceSpec(id="ws", root=str(ws_root)),)), max_hash_bytes=50)

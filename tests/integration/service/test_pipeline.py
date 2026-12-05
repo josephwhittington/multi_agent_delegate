@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from local_delegate.contracts import (
+from multi_agent_delegate.contracts import (
     AppConfig,
     DelegateError,
     DelegateService,
@@ -17,8 +17,8 @@ from local_delegate.contracts import (
     ValidationProfileSpec,
     WorkspaceSpec,
 )
-from local_delegate.contracts.fakes import FakeClock, FakeProvider, FakeReply, FakeStore
-from local_delegate.contracts.models import (
+from multi_agent_delegate.contracts.fakes import FakeClock, FakeProvider, FakeReply, FakeStore
+from multi_agent_delegate.contracts.models import (
     EXPECTED_OUTPUT_KIND,
     CacheKey,
     ModelCapabilities,
@@ -31,7 +31,7 @@ from local_delegate.contracts.models import (
     ValidationCheck,
     ValidationReport,
 )
-from local_delegate.service import prompts
+from multi_agent_delegate.service import prompts
 
 from .conftest import Factory, MutableRegistry, make_request, smart_reply, valid_text
 

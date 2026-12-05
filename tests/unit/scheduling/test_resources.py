@@ -4,9 +4,9 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from local_delegate.contracts import DelegateError, ErrorCode, SchedulerSpec
-from local_delegate.contracts.models import ResourceEstimate
-from local_delegate.scheduling import Reservation, ResourcePool, Shortfall
+from multi_agent_delegate.contracts import DelegateError, ErrorCode, SchedulerSpec
+from multi_agent_delegate.contracts.models import ResourceEstimate
+from multi_agent_delegate.scheduling import Reservation, ResourcePool, Shortfall
 
 
 def est(pool: str = "p", vram: int = 0, slots: int = 1) -> ResourceEstimate:

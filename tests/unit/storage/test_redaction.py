@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from local_delegate.storage.redaction import (
+from multi_agent_delegate.storage.redaction import (
     REDACTED_PREFIX,
     is_sensitive,
     scrub,

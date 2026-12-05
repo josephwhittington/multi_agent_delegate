@@ -9,10 +9,10 @@ from pathlib import Path
 
 import pytest
 
-from local_delegate.cli import snippet
+from multi_agent_delegate.cli import snippet
 
-SPACED = r"C:\Users\Jane Doe\My Projects\local_delegate"
-APOS = r"C:\Users\O'Brien\Dev Stuff\local_delegate"
+SPACED = r"C:\Users\Jane Doe\My Projects\multi_agent_delegate"
+APOS = r"C:\Users\O'Brien\Dev Stuff\multi_agent_delegate"
 
 
 def test_bash_quoting_round_trips() -> None:
@@ -25,29 +25,29 @@ def test_bash_quoting_round_trips() -> None:
             "add",
             "--scope",
             "user",
-            "local-delegate",
+            "multi-agent-delegate",
             "--",
             "uv",
             "run",
             "--directory",
             path,
-            "local-delegate",
+            "multi-agent-delegate",
         ]
 
 
 def test_powershell_quoting() -> None:
     assert snippet.install_command(SPACED, "powershell") == (
-        "claude mcp add --scope user local-delegate '--' uv run --directory "
-        r"'C:\Users\Jane Doe\My Projects\local_delegate' local-delegate"
+        "claude mcp add --scope user multi-agent-delegate '--' uv run --directory "
+        r"'C:\Users\Jane Doe\My Projects\multi_agent_delegate' multi-agent-delegate"
     )
-    assert snippet.quote_powershell(APOS) == r"'C:\Users\O''Brien\Dev Stuff\local_delegate'"
+    assert snippet.quote_powershell(APOS) == r"'C:\Users\O''Brien\Dev Stuff\multi_agent_delegate'"
     # Typographic single quotes are also string delimiters in PowerShell.
     assert snippet.quote_powershell("a\u2019b") == "'a\u2019\u2019b'"
 
 
 def test_cmd_quoting() -> None:
     assert snippet.install_command(SPACED, "cmd") == (
-        f'claude mcp add --scope user local-delegate -- uv run --directory "{SPACED}" local-delegate'
+        f'claude mcp add --scope user multi-agent-delegate -- uv run --directory "{SPACED}" multi-agent-delegate'
     )
     assert snippet.quote_cmd(APOS) == f'"{APOS}"'
     for bad in ('C:\\a"b', "C:\\100%\\x", "C:\\wow!"):
@@ -76,13 +76,13 @@ def test_powershell_command_parses_to_expected_argv(path: str) -> None:
             "add",
             "--scope",
             "user",
-            "local-delegate",
+            "multi-agent-delegate",
             "--",
             "uv",
             "run",
             "--directory",
             path,
-            "local-delegate",
+            "multi-agent-delegate",
         )
     ]
 
@@ -137,11 +137,11 @@ def test_cmd_command_parses_to_expected_argv(tmp_path: Path, path: str) -> None:
         "add",
         "--scope",
         "user",
-        "local-delegate",
+        "multi-agent-delegate",
         "--",
         "uv",
         "run",
         "--directory",
         path,
-        "local-delegate",
+        "multi-agent-delegate",
     ]

@@ -10,9 +10,9 @@ from pathlib import Path
 
 import pytest
 
-from local_delegate.contracts import CancellationToken, DelegateError, ErrorCode, ValidationProfileSpec
-from local_delegate.contracts.fakes import FakeClock
-from local_delegate.validation.runner import (
+from multi_agent_delegate.contracts import CancellationToken, DelegateError, ErrorCode, ValidationProfileSpec
+from multi_agent_delegate.contracts.fakes import FakeClock
+from multi_agent_delegate.validation.runner import (
     ProfileRun,
     resolve_executable,
     run_profile,

@@ -5,9 +5,14 @@ from pathlib import Path
 
 import pytest
 
-from local_delegate.context import WorkspaceContextBuilder, WorkspaceRegistry, is_reserved_name, normalize_relative_path
-from local_delegate.context.paths import is_within, resolve_path
-from local_delegate.contracts import AppConfig, DelegateError, ErrorCode, WorkspaceSpec
+from multi_agent_delegate.context import (
+    WorkspaceContextBuilder,
+    WorkspaceRegistry,
+    is_reserved_name,
+    normalize_relative_path,
+)
+from multi_agent_delegate.context.paths import is_within, resolve_path
+from multi_agent_delegate.contracts import AppConfig, DelegateError, ErrorCode, WorkspaceSpec
 
 from .helpers import write
 

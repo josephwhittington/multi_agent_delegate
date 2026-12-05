@@ -6,8 +6,8 @@ from typing import Any
 
 import pytest
 
-from local_delegate.contracts import DelegateError, ErrorCode
-from local_delegate.validation.json_schema import (
+from multi_agent_delegate.contracts import DelegateError, ErrorCode
+from multi_agent_delegate.validation.json_schema import (
     MAX_SCHEMA_DEPTH,
     check_supported,
     is_valid,

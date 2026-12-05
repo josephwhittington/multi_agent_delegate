@@ -8,8 +8,8 @@ from typing import Any
 
 import pytest
 
-from local_delegate.context import WorkspaceContextBuilder
-from local_delegate.contracts import AppConfig, WorkspaceSpec
+from multi_agent_delegate.context import WorkspaceContextBuilder
+from multi_agent_delegate.contracts import AppConfig, WorkspaceSpec
 
 BuilderFactory = Callable[..., WorkspaceContextBuilder]
 

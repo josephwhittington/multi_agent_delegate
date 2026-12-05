@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from local_delegate.contracts.errors import ErrorCode, ErrorInfo
-from local_delegate.contracts.models import (
+from multi_agent_delegate.contracts.errors import ErrorCode, ErrorInfo
+from multi_agent_delegate.contracts.models import (
     Evidence,
     Finding,
     LogAnalysisOutput,
@@ -16,7 +16,7 @@ from local_delegate.contracts.models import (
     TaskResult,
     Timing,
 )
-from local_delegate.service.flows import (
+from multi_agent_delegate.service.flows import (
     collect_disjoint_patches,
     merge_evidence,
     merge_log_clusters,

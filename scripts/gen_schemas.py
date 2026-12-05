@@ -10,7 +10,7 @@ import json
 import sys
 from pathlib import Path
 
-from local_delegate.contracts.models import (
+from multi_agent_delegate.contracts.models import (
     SCHEMA_VERSION,
     BatchRequest,
     BatchResult,
@@ -44,7 +44,7 @@ def render() -> dict[str, str]:
     out = {}
     for name, model in WIRE_MODELS.items():
         schema = model.model_json_schema(mode="serialization")
-        schema["$comment"] = f"local_delegate schema_version {SCHEMA_VERSION}"
+        schema["$comment"] = f"multi_agent_delegate schema_version {SCHEMA_VERSION}"
         out[f"{name}.schema.json"] = json.dumps(schema, indent=2, sort_keys=True) + "\n"
     return out
 

@@ -2,10 +2,10 @@ from __future__ import annotations
 
 import pytest
 
-from local_delegate.contracts import AppConfig, DelegateError, ErrorCode, ProviderSpec
-from local_delegate.contracts.fakes import FakeClock, FakeProvider
-from local_delegate.contracts.models import ModelProfile, TaskRequest, TaskType
-from local_delegate.service.routing import (
+from multi_agent_delegate.contracts import AppConfig, DelegateError, ErrorCode, ProviderSpec
+from multi_agent_delegate.contracts.fakes import FakeClock, FakeProvider
+from multi_agent_delegate.contracts.models import ModelProfile, TaskRequest, TaskType
+from multi_agent_delegate.service.routing import (
     ModelRegistry,
     RoutingPolicy,
     StaticModelRegistry,

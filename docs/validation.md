@@ -1,6 +1,6 @@
 # Output and patch validation (W4)
 
-Package: `local_delegate.validation` (imports only `local_delegate.contracts`).
+Package: `multi_agent_delegate.validation` (imports only `multi_agent_delegate.contracts`).
 
 ## Public API
 

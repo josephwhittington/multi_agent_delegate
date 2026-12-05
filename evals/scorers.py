@@ -25,7 +25,7 @@ from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import Any, Literal
 
-from local_delegate.contracts import (
+from multi_agent_delegate.contracts import (
     ClassifyOutput,
     CodeOutput,
     Evidence,

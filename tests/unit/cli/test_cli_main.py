@@ -9,11 +9,11 @@ from typing import Any
 
 import pytest
 
-from local_delegate.cli import __main__ as cli
-from local_delegate.contracts import AppConfig, DelegateError, DelegateService, ErrorCode
-from local_delegate.contracts.config_loader import parse_config_text
-from local_delegate.contracts.fakes import FakeDelegateService
-from local_delegate.contracts.models import MetricsQuery, MetricsSummary, ModelProfile, ProviderHealth
+from multi_agent_delegate.cli import __main__ as cli
+from multi_agent_delegate.contracts import AppConfig, DelegateError, DelegateService, ErrorCode
+from multi_agent_delegate.contracts.config_loader import parse_config_text
+from multi_agent_delegate.contracts.fakes import FakeDelegateService
+from multi_agent_delegate.contracts.models import MetricsQuery, MetricsSummary, ModelProfile, ProviderHealth
 
 
 def run(argv: Sequence[str], factory: cli.ServiceFactory | None = None) -> tuple[int, str, str]:
@@ -176,9 +176,9 @@ def test_example_config_commented_sections_are_valid() -> None:
 def test_config_init_default_location_and_no_overwrite(isolated_env: Path) -> None:
     code, _, _ = run(["config", "init"])
     assert code == 0
-    target = isolated_env / "appdata" / "local_delegate" / "config.toml"
+    target = isolated_env / "appdata" / "multi_agent_delegate" / "config.toml"
     if not target.exists():  # POSIX runners use XDG_CONFIG_HOME
-        target = isolated_env / "xdg_config_home" / "local_delegate" / "config.toml"
+        target = isolated_env / "xdg_config_home" / "multi_agent_delegate" / "config.toml"
     assert target.is_file()
     target.write_text("# mine\n", encoding="utf-8")
     code, _, err = run(["config", "init"])
@@ -238,24 +238,24 @@ def test_config_show_error(tmp_path: Path) -> None:
 
 
 def test_install_snippet_all_shells_with_spaces_and_apostrophe(tmp_path: Path) -> None:
-    proj = tmp_path / "My Projects" / "O'Brien local_delegate"
+    proj = tmp_path / "My Projects" / "O'Brien multi_agent_delegate"
     proj.mkdir(parents=True)
     code, out, _ = run(["install-snippet", "--shell", "all", "--directory", str(proj)])
     assert code == 0
     p = str(proj.resolve())
     assert "# powershell" in out
     assert "REM cmd" in out
-    assert "--directory '" + p.replace("'", "''") + "' local-delegate" in out
-    assert f'--directory "{p}" local-delegate' in out
-    assert "--directory '" + p.replace("'", "'\\''") + "' local-delegate" in out
-    assert "claude mcp add --scope user local-delegate '--' uv run" in out
+    assert "--directory '" + p.replace("'", "''") + "' multi-agent-delegate" in out
+    assert f'--directory "{p}" multi-agent-delegate' in out
+    assert "--directory '" + p.replace("'", "'\\''") + "' multi-agent-delegate" in out
+    assert "claude mcp add --scope user multi-agent-delegate '--' uv run" in out
 
 
 def test_install_snippet_single_shell_default_directory() -> None:
     code, out, err = run(["install-snippet", "--shell", "bash"])
     assert code == 0
     assert len(out.strip().splitlines()) == 1
-    assert out.startswith("claude mcp add --scope user local-delegate -- uv run --directory '")
+    assert out.startswith("claude mcp add --scope user multi-agent-delegate -- uv run --directory '")
     assert "command for bash" in err
 
 

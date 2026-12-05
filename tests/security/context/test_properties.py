@@ -12,9 +12,14 @@ import pytest
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
-from local_delegate.context import WorkspaceContextBuilder, WorkspaceRegistry, normalize_relative_path, resolve_path
-from local_delegate.context.paths import is_within
-from local_delegate.contracts import AppConfig, DelegateError, ErrorCode, WorkspaceSpec
+from multi_agent_delegate.context import (
+    WorkspaceContextBuilder,
+    WorkspaceRegistry,
+    normalize_relative_path,
+    resolve_path,
+)
+from multi_agent_delegate.context.paths import is_within
+from multi_agent_delegate.contracts import AppConfig, DelegateError, ErrorCode, WorkspaceSpec
 
 from ...unit.context.helpers import req, write
 

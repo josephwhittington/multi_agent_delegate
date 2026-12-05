@@ -13,7 +13,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from local_delegate.contracts import DelegateService
+from multi_agent_delegate.contracts import DelegateService
 
 from .corpus import EVALS_DIR
 

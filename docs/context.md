@@ -1,8 +1,8 @@
 # Context builder (W2): workspace and context security
 
-`local_delegate.context.WorkspaceContextBuilder(config: AppConfig, estimator: TokenEstimator | None = None, *, max_hash_bytes=256 MiB)`
+`multi_agent_delegate.context.WorkspaceContextBuilder(config: AppConfig, estimator: TokenEstimator | None = None, *, max_hash_bytes=256 MiB)`
 implements `contracts.ContextBuilder`. It turns `TaskRequest.relative_paths` into a bounded,
-line-numbered `ContextBundle` with evidence and hashes. It imports only `local_delegate.contracts`.
+line-numbered `ContextBundle` with evidence and hashes. It imports only `multi_agent_delegate.contracts`.
 
 ## Workspace registry (`paths.WorkspaceRegistry`)
 Built at construction from `config.workspaces`. Each root is canonicalised with

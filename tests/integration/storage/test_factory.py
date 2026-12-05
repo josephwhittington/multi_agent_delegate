@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from local_delegate.contracts import AppConfig, StorageSpec, Store
-from local_delegate.contracts.fakes import FakeClock
-from local_delegate.storage import open_store
+from multi_agent_delegate.contracts import AppConfig, StorageSpec, Store
+from multi_agent_delegate.contracts.fakes import FakeClock
+from multi_agent_delegate.storage import open_store
 
 
 async def test_relative_path_resolves_under_data_dir(tmp_path: Path, clock: FakeClock) -> None:

@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from local_delegate.contracts import DelegateError, PatchOutput, WorkspaceSpec
-from local_delegate.validation.patch import (
+from multi_agent_delegate.contracts import DelegateError, PatchOutput, WorkspaceSpec
+from multi_agent_delegate.validation.patch import (
     DenyMatcher,
     apply_to_copy,
     check_overlap,

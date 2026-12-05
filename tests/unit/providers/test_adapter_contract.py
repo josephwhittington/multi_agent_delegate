@@ -10,14 +10,14 @@ import httpx
 import pytest
 import respx
 
-from local_delegate.contracts import (
+from multi_agent_delegate.contracts import (
     CancellationToken,
     DelegateError,
     ErrorCode,
     Provider,
     TokenCountSource,
 )
-from local_delegate.contracts.fakes import FakeClock
+from multi_agent_delegate.contracts.fakes import FakeClock
 
 from .harness import HARNESSES, MODEL, SECRET, Harness, make_request
 
@@ -185,7 +185,7 @@ async def test_generate_context_overflow_from_server(provider: Provider, h: Harn
 async def test_generate_context_overflow_preflight_sends_nothing(
     provider: Provider, h: Harness, router: respx.MockRouter, req: dict[str, Any]
 ) -> None:
-    from local_delegate.contracts import ChatMessage
+    from multi_agent_delegate.contracts import ChatMessage
 
     route = h.chat_route(router).respond(200, json=h.chat_ok)
     kw: dict[str, Any] = {k: v for k, v in req.items() if k != "messages_chars"}

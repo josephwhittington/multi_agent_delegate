@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import json
 
-from local_delegate.contracts.fakes import FakeClock, FakeProvider, FakeReply
-from local_delegate.contracts.models import Status, TaskType
-from local_delegate.service.prompts import DATA_BEGIN, DATA_END
+from multi_agent_delegate.contracts.fakes import FakeClock, FakeProvider, FakeReply
+from multi_agent_delegate.contracts.models import Status, TaskType
+from multi_agent_delegate.service.prompts import DATA_BEGIN, DATA_END
 
 from .conftest import FILES, Factory, make_request, valid_text
 

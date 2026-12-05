@@ -13,7 +13,7 @@ from evals.report import describe, median, percentile, strip_timestamps
 from evals.runners import bench
 from evals.runners.bench import BenchSettings, fake_target, is_oom, offload_from_ps, run_bench, write_bench
 
-from local_delegate.contracts import ErrorCode, ErrorInfo, Status, TaskResult, Timing
+from multi_agent_delegate.contracts import ErrorCode, ErrorInfo, Status, TaskResult, Timing
 
 # ---------------------------------------------------------------- statistics
 

@@ -9,8 +9,8 @@ from hypothesis import given
 from hypothesis import strategies as st
 from pydantic import TypeAdapter, ValidationError
 
-from local_delegate.contracts import DelegateError, ErrorCode, ErrorInfo
-from local_delegate.contracts.models import (
+from multi_agent_delegate.contracts import DelegateError, ErrorCode, ErrorInfo
+from multi_agent_delegate.contracts.models import (
     EXPECTED_OUTPUT_KIND,
     SCHEMA_VERSION,
     STATUS_TRANSITIONS,

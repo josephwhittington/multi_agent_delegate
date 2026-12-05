@@ -11,9 +11,9 @@ from typing import Any
 
 import pytest
 
-from local_delegate.contracts import CancellationToken, DelegateError, ErrorCode, SchedulerSpec
-from local_delegate.contracts.fakes import FakeClock
-from local_delegate.contracts.models import (
+from multi_agent_delegate.contracts import CancellationToken, DelegateError, ErrorCode, SchedulerSpec
+from multi_agent_delegate.contracts.fakes import FakeClock
+from multi_agent_delegate.contracts.models import (
     STATUS_TRANSITIONS,
     Priority,
     ResourceEstimate,
@@ -24,7 +24,7 @@ from local_delegate.contracts.models import (
     TextOutput,
     Timing,
 )
-from local_delegate.scheduling import AsyncScheduler
+from multi_agent_delegate.scheduling import AsyncScheduler
 
 
 def req(

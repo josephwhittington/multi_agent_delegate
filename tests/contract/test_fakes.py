@@ -6,7 +6,7 @@ import asyncio
 
 import pytest
 
-from local_delegate.contracts import (
+from multi_agent_delegate.contracts import (
     CancellationToken,
     ContextBuilder,
     DelegateError,
@@ -18,7 +18,7 @@ from local_delegate.contracts import (
     StreamingProvider,
     Validator,
 )
-from local_delegate.contracts.fakes import (
+from multi_agent_delegate.contracts.fakes import (
     FakeClock,
     FakeContextBuilder,
     FakeDelegateService,
@@ -28,7 +28,7 @@ from local_delegate.contracts.fakes import (
     FakeStore,
     FakeValidator,
 )
-from local_delegate.contracts.models import (
+from multi_agent_delegate.contracts.models import (
     BatchRequest,
     CacheKey,
     ChatMessage,
@@ -178,7 +178,7 @@ class TestFakeStore:
             schema_hash=H,
             validation_version="1",
         )
-        from local_delegate.contracts import ErrorInfo
+        from multi_agent_delegate.contracts import ErrorInfo
 
         failed = TaskResult(
             task_id="t",

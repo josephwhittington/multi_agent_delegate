@@ -11,8 +11,8 @@ from typing import Any
 
 import pytest
 
-from local_delegate.contracts import AppConfig, ResourceEstimator, WorkerCallback, WorkspaceSpec
-from local_delegate.contracts.fakes import (
+from multi_agent_delegate.contracts import AppConfig, ResourceEstimator, WorkerCallback, WorkspaceSpec
+from multi_agent_delegate.contracts.fakes import (
     FakeClock,
     FakeContextBuilder,
     FakeOutputParser,
@@ -22,7 +22,7 @@ from local_delegate.contracts.fakes import (
     FakeStore,
     FakeValidator,
 )
-from local_delegate.contracts.models import (
+from multi_agent_delegate.contracts.models import (
     ClassifyOutput,
     CodeOutput,
     ExplanationOutput,
@@ -37,7 +37,7 @@ from local_delegate.contracts.models import (
     TaskType,
     TextOutput,
 )
-from local_delegate.service.app import DeadlineTimer, DelegateServiceImpl
+from multi_agent_delegate.service.app import DeadlineTimer, DelegateServiceImpl
 
 FILES = {"ws": {"src/app.py": "def add(a, b):\n    return a + b\n", "README.md": "# demo\n"}}
 

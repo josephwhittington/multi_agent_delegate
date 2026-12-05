@@ -8,9 +8,9 @@ from typing import Any
 
 import pytest
 
-from local_delegate.contracts import StorageSpec
-from local_delegate.contracts.fakes import FakeClock
-from local_delegate.storage import SqliteStore
+from multi_agent_delegate.contracts import StorageSpec
+from multi_agent_delegate.contracts.fakes import FakeClock
+from multi_agent_delegate.storage import SqliteStore
 
 StoreFactory = Callable[..., Awaitable[SqliteStore]]
 

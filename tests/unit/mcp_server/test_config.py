@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from local_delegate.contracts import config_loader as cfg
+from multi_agent_delegate.contracts import config_loader as cfg
 
 VALID = """
 default_workspace = "ws"
@@ -24,29 +24,30 @@ def _write(path: Path, text: str) -> Path:
 
 def test_default_paths_windows() -> None:
     env = {"APPDATA": "C:\\Users\\A B\\AppData\\Roaming", "LOCALAPPDATA": "C:\\Users\\A B\\AppData\\Local"}
-    assert cfg.default_config_path(env, "win32") == Path(env["APPDATA"]) / "local_delegate" / "config.toml"
-    assert cfg.data_dir(env, "win32") == Path(env["LOCALAPPDATA"]) / "local_delegate"
+    assert cfg.default_config_path(env, "win32") == Path(env["APPDATA"]) / "multi_agent_delegate" / "config.toml"
+    assert cfg.data_dir(env, "win32") == Path(env["LOCALAPPDATA"]) / "multi_agent_delegate"
 
 
 def test_default_paths_windows_fallback_home() -> None:
     assert (
-        cfg.default_config_path({}, "win32") == Path.home() / "AppData" / "Roaming" / "local_delegate" / "config.toml"
+        cfg.default_config_path({}, "win32")
+        == Path.home() / "AppData" / "Roaming" / "multi_agent_delegate" / "config.toml"
     )
-    assert cfg.data_dir({}, "win32") == Path.home() / "AppData" / "Local" / "local_delegate"
+    assert cfg.data_dir({}, "win32") == Path.home() / "AppData" / "Local" / "multi_agent_delegate"
 
 
 def test_default_paths_posix() -> None:
-    assert cfg.default_config_path({}, "linux") == Path.home() / ".config" / "local_delegate" / "config.toml"
-    assert cfg.data_dir({}, "linux") == Path.home() / ".local" / "share" / "local_delegate"
+    assert cfg.default_config_path({}, "linux") == Path.home() / ".config" / "multi_agent_delegate" / "config.toml"
+    assert cfg.data_dir({}, "linux") == Path.home() / ".local" / "share" / "multi_agent_delegate"
     env = {"XDG_CONFIG_HOME": "/x/cfg", "XDG_DATA_HOME": "/x/data"}
-    assert cfg.default_config_path(env, "darwin") == Path("/x/cfg/local_delegate/config.toml")
-    assert cfg.data_dir(env, "darwin") == Path("/x/data/local_delegate")
+    assert cfg.default_config_path(env, "darwin") == Path("/x/cfg/multi_agent_delegate/config.toml")
+    assert cfg.data_dir(env, "darwin") == Path("/x/data/multi_agent_delegate")
 
 
 def test_precedence_cli_over_env_over_user_file_over_defaults(tmp_path: Path) -> None:
     appdata = tmp_path / "app data"
     env = {"APPDATA": str(appdata), "LOCALAPPDATA": str(tmp_path / "local")}
-    user = _write(appdata / "local_delegate" / "config.toml", "[limits]\nmax_return_tokens = 111\n")
+    user = _write(appdata / "multi_agent_delegate" / "config.toml", "[limits]\nmax_return_tokens = 111\n")
     env_file = _write(tmp_path / "env dir" / "c.toml", "[limits]\nmax_return_tokens = 222\n")
     cli_file = _write(tmp_path / "cli dir" / "c.toml", "[limits]\nmax_return_tokens = 333\n")
 
@@ -69,7 +70,7 @@ def test_valid_file_with_spaces_and_storage_resolution(tmp_path: Path) -> None:
     c, s = cfg.load_config_with_source(str(f), env, "win32")
     assert c.default_workspace == "ws"
     assert c.workspaces[0].root == "C:\\Users\\me\\My Projects\\ws"
-    assert c.storage.path == str(tmp_path / "local app" / "local_delegate" / "local_delegate.sqlite")
+    assert c.storage.path == str(tmp_path / "local app" / "multi_agent_delegate" / "multi_agent_delegate.sqlite")
     assert str(f) in s.describe()
     assert cfg.load_config(str(f), env, "win32") == c
 

@@ -5,7 +5,7 @@ from __future__ import annotations
 import httpx
 import pytest
 
-from local_delegate.contracts import (
+from multi_agent_delegate.contracts import (
     AppConfig,
     DelegateError,
     ErrorCode,
@@ -14,15 +14,15 @@ from local_delegate.contracts import (
     Provider,
     ProviderSpec,
 )
-from local_delegate.contracts.fakes import FakeClock
-from local_delegate.providers import (
+from multi_agent_delegate.contracts.fakes import FakeClock
+from multi_agent_delegate.providers import (
     OllamaProvider,
     OpenAICompatProvider,
     build_providers,
     close_providers,
     is_loopback_url,
 )
-from local_delegate.providers._http import as_int, as_ms, classify_http_error, error_text, ns_to_ms
+from multi_agent_delegate.providers._http import as_int, as_ms, classify_http_error, error_text, ns_to_ms
 
 
 def test_build_providers_for_enabled_specs(clock: FakeClock) -> None:

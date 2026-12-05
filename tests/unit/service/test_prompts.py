@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from local_delegate.contracts.models import ChatMessage, ContextBundle, OmittedItem, TaskRequest, TaskType
-from local_delegate.service import prompts
+from multi_agent_delegate.contracts.models import ChatMessage, ContextBundle, OmittedItem, TaskRequest, TaskType
+from multi_agent_delegate.service import prompts
 
 
 def req(**kw: object) -> TaskRequest:

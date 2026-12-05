@@ -7,9 +7,9 @@ from pathlib import Path
 import pytest
 from mcp.server.mcpserver import MCPServer
 
-from local_delegate.contracts import AppConfig, DelegateService
-from local_delegate.contracts.fakes import FakeDelegateService
-from local_delegate.mcp_server import __main__ as entry
+from multi_agent_delegate.contracts import AppConfig, DelegateService
+from multi_agent_delegate.contracts.fakes import FakeDelegateService
+from multi_agent_delegate.mcp_server import __main__ as entry
 
 
 @pytest.fixture(autouse=True)
@@ -68,7 +68,7 @@ def test_serve_with_fake_closes_service(no_stdio: list[str], capsys: pytest.Capt
         return svc
 
     assert entry.run(["--fake"], factory=factory) == 0
-    assert no_stdio == ["local-delegate"]
+    assert no_stdio == ["multi-agent-delegate"]
     assert created[0].closed
     out, err = capsys.readouterr()
     assert "STRAY PRINT" not in out
@@ -111,7 +111,7 @@ def test_factory_crash_exits_1(no_stdio: list[str], capsys: pytest.CaptureFixtur
 def test_build_server_failure_closes_service(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    from local_delegate.mcp_server import server
+    from multi_agent_delegate.mcp_server import server
 
     svc = FakeDelegateService()
 

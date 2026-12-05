@@ -9,8 +9,8 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from local_delegate.storage import METRIC_COLUMNS, SqliteStore, percentile, resolve_db_path
-from local_delegate.storage.sqlite_store import _csv_cell, is_unresolved_digest
+from multi_agent_delegate.storage import METRIC_COLUMNS, SqliteStore, percentile, resolve_db_path
+from multi_agent_delegate.storage.sqlite_store import _csv_cell, is_unresolved_digest
 
 
 def test_percentile_edges() -> None:

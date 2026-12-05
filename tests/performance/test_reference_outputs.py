@@ -9,7 +9,7 @@ from evals.corpus import load_corpus
 from evals.fake_service import reference_output
 from evals.scorers import ExecEnv, detect_injection, score_case
 
-from local_delegate.contracts import Status, TaskResult, Timing
+from multi_agent_delegate.contracts import Status, TaskResult, Timing
 
 CORPUS = load_corpus()
 

@@ -4,8 +4,8 @@ import os
 
 import pytest
 
-from local_delegate.context import GitignoreMatcher, match_patterns, parse_gitignore
-from local_delegate.contracts.config import DEFAULT_SECRET_PATTERNS
+from multi_agent_delegate.context import GitignoreMatcher, match_patterns, parse_gitignore
+from multi_agent_delegate.contracts.config import DEFAULT_SECRET_PATTERNS
 
 
 @pytest.mark.parametrize(

@@ -9,10 +9,10 @@ from pathlib import Path
 
 import pytest
 
-from local_delegate.contracts import DelegateError, ErrorCode, StorageSpec, Store
-from local_delegate.contracts.fakes import FakeClock
-from local_delegate.storage import LATEST_VERSION, SqliteStore
-from local_delegate.storage import migrations as mig
+from multi_agent_delegate.contracts import DelegateError, ErrorCode, StorageSpec, Store
+from multi_agent_delegate.contracts.fakes import FakeClock
+from multi_agent_delegate.storage import LATEST_VERSION, SqliteStore
+from multi_agent_delegate.storage import migrations as mig
 
 from .conftest import StoreFactory
 from .helpers import make_job

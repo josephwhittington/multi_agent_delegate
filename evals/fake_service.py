@@ -14,7 +14,7 @@ import hashlib
 from collections.abc import Sequence
 from pathlib import Path
 
-from local_delegate.contracts import (
+from multi_agent_delegate.contracts import (
     ClassifyOutput,
     ErrorCode,
     ErrorInfo,
@@ -38,7 +38,7 @@ from local_delegate.contracts import (
     TokenCountSource,
     Usage,
 )
-from local_delegate.contracts.fakes import FakeClock, FakeDelegateService
+from multi_agent_delegate.contracts.fakes import FakeClock, FakeDelegateService
 
 from .corpus import FIXTURES_DIR, GOLDEN_DIR, Case, Corpus
 

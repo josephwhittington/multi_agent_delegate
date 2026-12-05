@@ -1,12 +1,12 @@
 # Storage, cache and telemetry (W5)
 
-Package: `local_delegate.storage`. Depends only on `local_delegate.contracts`, stdlib `sqlite3`
+Package: `multi_agent_delegate.storage`. Depends only on `multi_agent_delegate.contracts`, stdlib `sqlite3`
 and, optionally, `pynvml` (`nvidia-ml-py`, extra `nvml`).
 
 ## Opening
 
 ```python
-from local_delegate.storage import open_store
+from multi_agent_delegate.storage import open_store
 
 store = await open_store(config, data_dir)  # SqliteStore, satisfies contracts.Store
 interrupted = await store.recover_interrupted()  # once, at service startup
@@ -107,7 +107,7 @@ Helpers: `get_job(job_id)`, `interrupted_job_ids()`.
 - Means and sums use only known values. **If every value is unknown the result is `None`, never
   0.** `estimated_claude_tokens_avoided` is always `None` here (no observed baseline in storage).
 
-`export_json(query) -> str`: `{"schema": "local_delegate.metrics.v1", "query", "summary",
+`export_json(query) -> str`: `{"schema": "multi_agent_delegate.metrics.v1", "query", "summary",
 "samples"}`; unknown values are `null`.
 `export_csv(query) -> str`: header = `METRIC_COLUMNS`; unknown values are **empty cells** (never
 `0`); booleans `true`/`false`; string cells starting with `= + - @` are prefixed with `'` to

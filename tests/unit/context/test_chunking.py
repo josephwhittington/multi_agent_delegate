@@ -8,9 +8,9 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from local_delegate.context import CharRatioEstimator, iter_chunks, render_block, split_lines
-from local_delegate.context.chunking import largest_fitting
-from local_delegate.contracts import DelegateError, ErrorCode
+from multi_agent_delegate.context import CharRatioEstimator, iter_chunks, render_block, split_lines
+from multi_agent_delegate.context.chunking import largest_fitting
+from multi_agent_delegate.contracts import DelegateError, ErrorCode
 
 from .conftest import BuilderFactory
 from .helpers import write

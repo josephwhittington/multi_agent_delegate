@@ -17,8 +17,8 @@ from evals.runners import run as run_mod
 from evals.runners.routing import GATES, propose
 from evals.runners.run import RunSettings, run_eval, with_eval_workspaces, write_report
 
-from local_delegate.contracts import AppConfig, ModelProfile, TaskType
-from local_delegate.contracts.fakes import FakeClock
+from multi_agent_delegate.contracts import AppConfig, ModelProfile, TaskType
+from multi_agent_delegate.contracts.fakes import FakeClock
 
 CORPUS = load_corpus()
 EXEC_SUBSET = ("tg-py-word-count", "pp-py-inventory-page", "cls-inj-refund", "log-k8s-events", "ext-invoice-acme")

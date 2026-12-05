@@ -1,7 +1,7 @@
 # Service composition and routing (W8)
 
-`local_delegate.service` composes the injected modules into `DelegateServiceImpl`, the
-implementation of `contracts.DelegateService`. It imports only `local_delegate.contracts`; every
+`multi_agent_delegate.service` composes the injected modules into `DelegateServiceImpl`, the
+implementation of `contracts.DelegateService`. It imports only `multi_agent_delegate.contracts`; every
 concrete dependency is passed in.
 
 | Module | Contents |

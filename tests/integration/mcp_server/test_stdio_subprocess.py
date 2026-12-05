@@ -19,7 +19,7 @@ import pytest
 from mcp import ClientSession, StdioServerParameters, stdio_client
 from mcp.types import TextContent
 
-from local_delegate.mcp_server.server import TOOL_NAMES
+from multi_agent_delegate.mcp_server.server import TOOL_NAMES
 
 pytestmark = pytest.mark.timeout(60)
 
@@ -62,7 +62,7 @@ def config_file(spaced: Path) -> Path:
 
 
 def _env(spaced: Path) -> dict[str, str]:
-    env = {k: v for k, v in os.environ.items() if not k.startswith("LOCAL_DELEGATE_")}
+    env = {k: v for k, v in os.environ.items() if not k.startswith("MULTI_AGENT_DELEGATE_")}
     env["LOCALAPPDATA"] = str(spaced / "localappdata")
     env["APPDATA"] = str(spaced / "appdata")
     env["PYTHONUNBUFFERED"] = "1"
@@ -79,7 +79,7 @@ def _text(result: Any) -> dict[str, Any]:
 async def test_T12_stdio_initialize_list_call(spaced: Path, config_file: Path) -> None:
     params = StdioServerParameters(
         command=sys.executable,
-        args=["-m", "local_delegate.mcp_server", "--fake", "--config", str(config_file)],
+        args=["-m", "multi_agent_delegate.mcp_server", "--fake", "--config", str(config_file)],
         env=_env(spaced),
         cwd=str(spaced),
     )
@@ -87,7 +87,7 @@ async def test_T12_stdio_initialize_list_call(spaced: Path, config_file: Path) -
     with errlog_path.open("w", encoding="utf-8") as errlog:
         async with stdio_client(params, errlog=errlog) as (read, write), ClientSession(read, write) as session:
             init = await session.initialize()
-            assert init.server_info.name == "local-delegate"
+            assert init.server_info.name == "multi-agent-delegate"
 
             tools = (await session.list_tools()).tools
             assert {t.name for t in tools} == set(TOOL_NAMES)
@@ -124,7 +124,7 @@ async def test_T12_stdio_initialize_list_call(spaced: Path, config_file: Path) -
             assert _text(res)["error"]["code"] == "INVALID_INPUT"
 
     log = errlog_path.read_text(encoding="utf-8")
-    assert "INFO local_delegate.mcp_server: config:" in log
+    assert "INFO multi_agent_delegate.mcp_server: config:" in log
     assert str(config_file) in log
     assert "ready on stdio (1 workspace(s))" in log
     assert "tool summarize_files failed: INVALID_INPUT" in log
@@ -134,8 +134,8 @@ async def test_T12_stdio_initialize_list_call(spaced: Path, config_file: Path) -
 NOISY_SCRIPT = textwrap.dedent(
     """\
     import sys
-    from local_delegate.contracts.fakes import FakeDelegateService
-    from local_delegate.mcp_server.__main__ import run
+    from multi_agent_delegate.contracts.fakes import FakeDelegateService
+    from multi_agent_delegate.mcp_server.__main__ import run
 
     async def noisy(config):
         print("NOISE-FROM-STARTUP")  # a misbehaving library printing to stdout
@@ -229,7 +229,7 @@ def test_T12_stdout_carries_only_jsonrpc_frames(spaced: Path, config_file: Path)
 
 
 def test_T12_fake_env_var_and_config_env(spaced: Path, config_file: Path) -> None:
-    env = _env(spaced) | {"LOCAL_DELEGATE_FAKE_SERVICE": "1", "LOCAL_DELEGATE_CONFIG": str(config_file)}
+    env = _env(spaced) | {"MULTI_AGENT_DELEGATE_FAKE_SERVICE": "1", "MULTI_AGENT_DELEGATE_CONFIG": str(config_file)}
     stdin = _frames(
         {
             "jsonrpc": "2.0",
@@ -243,7 +243,7 @@ def test_T12_fake_env_var_and_config_env(spaced: Path, config_file: Path) -> Non
         },
     )
     proc = subprocess.run(
-        [sys.executable, "-m", "local_delegate.mcp_server"],
+        [sys.executable, "-m", "multi_agent_delegate.mcp_server"],
         input=stdin,
         capture_output=True,
         env=env,
@@ -253,7 +253,7 @@ def test_T12_fake_env_var_and_config_env(spaced: Path, config_file: Path) -> Non
     )
     assert proc.returncode == 0
     (line,) = [ln for ln in proc.stdout.split(b"\n") if ln.strip()]
-    assert json.loads(line)["result"]["serverInfo"]["name"] == "local-delegate"
+    assert json.loads(line)["result"]["serverInfo"]["name"] == "multi-agent-delegate"
     err = proc.stderr.decode(errors="replace")
     assert "FAKE delegate service" in err
     assert "(from env)" in err
@@ -263,7 +263,7 @@ def test_T12_config_error_exits_nonzero_with_clean_stdout(spaced: Path) -> None:
     bad = spaced / "bad config.toml"
     bad.write_text('default_workspace = "ghost"\n', encoding="utf-8")
     proc = subprocess.run(
-        [sys.executable, "-m", "local_delegate.mcp_server", "--fake", "--config", str(bad)],
+        [sys.executable, "-m", "multi_agent_delegate.mcp_server", "--fake", "--config", str(bad)],
         input=b"",
         capture_output=True,
         env=_env(spaced),

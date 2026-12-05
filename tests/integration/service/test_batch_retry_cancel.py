@@ -7,9 +7,16 @@ from typing import Any
 
 import pytest
 
-from local_delegate.contracts import AppConfig, CancellationToken, DelegateError, ErrorCode, LimitsSpec, WorkspaceSpec
-from local_delegate.contracts.fakes import FakeClock, FakeProvider, FakeReply, FakeValidator
-from local_delegate.contracts.models import (
+from multi_agent_delegate.contracts import (
+    AppConfig,
+    CancellationToken,
+    DelegateError,
+    ErrorCode,
+    LimitsSpec,
+    WorkspaceSpec,
+)
+from multi_agent_delegate.contracts.fakes import FakeClock, FakeProvider, FakeReply, FakeValidator
+from multi_agent_delegate.contracts.models import (
     BatchRequest,
     ContextBundle,
     ModelCapabilities,
@@ -20,7 +27,7 @@ from local_delegate.contracts.models import (
     TaskType,
     ValidationReport,
 )
-from local_delegate.service.app import RETRY_BASE_S
+from multi_agent_delegate.service.app import RETRY_BASE_S
 
 from .conftest import Factory, Harness, MutableRegistry, make_request, smart_reply, valid_text
 
@@ -356,7 +363,7 @@ async def test_status_list_models_metrics_health_and_close(make_service: Factory
     assert snap.status is Status.SUCCEEDED
     models = await h.service.list_models()
     assert [m.model_id for m in models] == ["fake-small", "fake-large"]
-    from local_delegate.contracts.models import MetricsQuery
+    from multi_agent_delegate.contracts.models import MetricsQuery
 
     summary = await h.service.metrics(MetricsQuery())
     assert summary.jobs == 1

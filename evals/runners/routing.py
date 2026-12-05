@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from local_delegate.contracts import ModelProfile, TaskType
+from multi_agent_delegate.contracts import ModelProfile, TaskType
 
 from ..corpus import CATEGORIES, CATEGORY_TASK_TYPE
 
@@ -143,7 +143,7 @@ def propose(reports: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
             )
         )
     return {
-        "proposal_schema": "local_delegate.evals.routing/1",
+        "proposal_schema": "multi_agent_delegate.evals.routing/1",
         "environments": environments,
         "disclaimer": DISCLAIMER,
         "untested_task_types": sorted(t.value for t in set(TaskType) - evaluated_types),

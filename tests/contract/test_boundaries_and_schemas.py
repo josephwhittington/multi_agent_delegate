@@ -10,9 +10,9 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-PKG = ROOT / "src" / "local_delegate"
+PKG = ROOT / "src" / "multi_agent_delegate"
 
-#: module -> local_delegate subpackages it may import (besides itself).
+#: module -> multi_agent_delegate subpackages it may import (besides itself).
 ALLOWED: dict[str, set[str]] = {
     "contracts": set(),
     "providers": {"contracts"},
@@ -31,13 +31,13 @@ def _imports(path: Path) -> set[str]:
 
 
 def _imports_src(source: str, pkg_parts: tuple[str, ...]) -> set[str]:
-    """``pkg_parts`` is the dotted module path split, e.g. ('local_delegate', 'x', 'mod')."""
+    """``pkg_parts`` is the dotted module path split, e.g. ('multi_agent_delegate', 'x', 'mod')."""
     tree = ast.parse(source)
     found: set[str] = set()
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             for a in node.names:
-                if a.name.startswith("local_delegate."):
+                if a.name.startswith("multi_agent_delegate."):
                     found.add(a.name.split(".")[1])
         elif isinstance(node, ast.ImportFrom):
             if node.level:
@@ -46,7 +46,7 @@ def _imports_src(source: str, pkg_parts: tuple[str, ...]) -> set[str]:
                 mod = ".".join(base + ([node.module] if node.module else []))
             else:
                 mod = node.module or ""
-            if mod.startswith("local_delegate."):
+            if mod.startswith("multi_agent_delegate."):
                 found.add(mod.split(".")[1])
     return found
 
@@ -64,11 +64,11 @@ def test_dependency_rule(module: str) -> None:
 @pytest.mark.parametrize(
     ("src", "parts", "expected"),
     [
-        ("from ..service import x", ("local_delegate", "providers", "ollama"), {"service"}),
-        ("from ...service.a import x", ("local_delegate", "providers", "sub", "m"), {"service"}),
-        ("from . import x", ("local_delegate", "providers", "__init__"), {"providers"}),
-        ("import local_delegate.storage.db", ("local_delegate", "context", "m"), {"storage"}),
-        ("from local_delegate.contracts import X", ("local_delegate", "context", "m"), {"contracts"}),
+        ("from ..service import x", ("multi_agent_delegate", "providers", "ollama"), {"service"}),
+        ("from ...service.a import x", ("multi_agent_delegate", "providers", "sub", "m"), {"service"}),
+        ("from . import x", ("multi_agent_delegate", "providers", "__init__"), {"providers"}),
+        ("import multi_agent_delegate.storage.db", ("multi_agent_delegate", "context", "m"), {"storage"}),
+        ("from multi_agent_delegate.contracts import X", ("multi_agent_delegate", "context", "m"), {"contracts"}),
     ],
 )
 def test_import_scanner_detects(src: str, parts: tuple[str, ...], expected: set[str]) -> None:

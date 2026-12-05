@@ -12,8 +12,8 @@ from pathlib import Path
 
 import pytest
 
-from local_delegate.context import safeio
-from local_delegate.contracts import DelegateError, ErrorCode
+from multi_agent_delegate.context import safeio
+from multi_agent_delegate.contracts import DelegateError, ErrorCode
 
 from ...unit.context.helpers import make_junction, make_symlink, req, write
 from .conftest import BuilderFactory
@@ -275,7 +275,7 @@ async def test_swap_after_read_detected_by_reresolution(
         make_junction(ws_root / "sub", outside)
         return fr
 
-    from local_delegate.context import builder as builder_mod
+    from multi_agent_delegate.context import builder as builder_mod
 
     monkeypatch.setattr(builder_mod, "read_checked", read_then_swap)
     await _denied(lambda: make_builder().build(req("sub/a.txt"), 10_000))

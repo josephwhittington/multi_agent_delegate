@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from local_delegate.contracts import (
+from multi_agent_delegate.contracts import (
     AppConfig,
     DelegateError,
     ErrorCode,
@@ -12,8 +12,8 @@ from local_delegate.contracts import (
     ValidationProfileSpec,
     WorkspaceSpec,
 )
-from local_delegate.contracts.fakes import FakeOutputParser
-from local_delegate.contracts.models import SummaryOutput, TaskRequest
+from multi_agent_delegate.contracts.fakes import FakeOutputParser
+from multi_agent_delegate.contracts.models import SummaryOutput, TaskRequest
 
 
 def test_defaults_are_safe() -> None:

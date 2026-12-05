@@ -10,10 +10,10 @@ import pytest
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
-from local_delegate.contracts import CancellationToken, DelegateError, ErrorCode, SchedulerSpec
-from local_delegate.contracts.fakes import FakeClock
-from local_delegate.contracts.models import BatchRequest, Priority, Status, TaskRequest, TaskResult
-from local_delegate.scheduling import AsyncScheduler
+from multi_agent_delegate.contracts import CancellationToken, DelegateError, ErrorCode, SchedulerSpec
+from multi_agent_delegate.contracts.fakes import FakeClock
+from multi_agent_delegate.contracts.models import BatchRequest, Priority, Status, TaskRequest, TaskResult
+from multi_agent_delegate.scheduling import AsyncScheduler
 
 from .conftest import Harness, assert_legal_history, estimator, ok_result, req
 

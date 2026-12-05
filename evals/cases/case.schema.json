@@ -406,7 +406,7 @@
       "type": "string"
     }
   },
-  "$id": "local_delegate/evals/case-file.schema.json",
+  "$id": "multi_agent_delegate/evals/case-file.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "properties": {

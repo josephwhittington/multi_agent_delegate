@@ -21,7 +21,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from local_delegate.contracts import (
+from multi_agent_delegate.contracts import (
     AppConfig,
     Clock,
     DelegateService,
@@ -31,7 +31,7 @@ from local_delegate.contracts import (
     TaskResult,
     WorkspaceSpec,
 )
-from local_delegate.contracts.fakes import FakeClock
+from multi_agent_delegate.contracts.fakes import FakeClock
 
 from ..corpus import CATEGORIES, FIXTURES_DIR, Case, Corpus, load_corpus
 from ..fake_service import build_fake_service
@@ -49,7 +49,7 @@ from ..report import (
 )
 from ..scorers import ExecEnv, ScoreResult, detect_injection, score_case
 
-REPORT_SCHEMA = "local_delegate.evals.run/1"
+REPORT_SCHEMA = "multi_agent_delegate.evals.run/1"
 CSV_COLUMNS = (
     "case_id",
     "model",
@@ -354,7 +354,7 @@ async def amain(argv: Sequence[str] | None = None) -> int:
     service: DelegateService
     clock: Clock
     if args.live:
-        from local_delegate.service import build_service
+        from multi_agent_delegate.service import build_service
 
         service = await build_service(with_eval_workspaces(load_config(args.config), corpus))
         clock, env = SystemClock(), "live"

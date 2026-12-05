@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from local_delegate.contracts import CacheKey, Status
-from local_delegate.contracts.fakes import FakeClock
+from multi_agent_delegate.contracts import CacheKey, Status
+from multi_agent_delegate.contracts.fakes import FakeClock
 
 from .conftest import StoreFactory
 from .helpers import make_key, make_result

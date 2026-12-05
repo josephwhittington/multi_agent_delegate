@@ -7,7 +7,7 @@ from importlib import resources
 
 import pytest
 
-from local_delegate.contracts import (
+from multi_agent_delegate.contracts import (
     AppConfig,
     DelegateError,
     ErrorCode,
@@ -15,8 +15,8 @@ from local_delegate.contracts import (
     ModelProfile,
     TaskType,
 )
-from local_delegate.contracts.fakes import FakeClock, FakeProvider
-from local_delegate.providers import (
+from multi_agent_delegate.contracts.fakes import FakeClock, FakeProvider
+from multi_agent_delegate.providers import (
     UNKNOWN_CONCURRENCY,
     UNKNOWN_CONTEXT_CAP,
     UNKNOWN_RANK,
@@ -60,7 +60,9 @@ def test_default_profiles_match_spec_table() -> None:
 
 
 def test_default_profiles_file_is_marked_provisional() -> None:
-    raw = json.loads(resources.files("local_delegate.providers").joinpath("default_profiles.json").read_text("utf-8"))
+    raw = json.loads(
+        resources.files("multi_agent_delegate.providers").joinpath("default_profiles.json").read_text("utf-8")
+    )
     assert raw["provisional"] is True
     assert "not runtime memory" in raw["note"].lower()
     assert all("capabilities" not in p for p in raw["profiles"])
@@ -211,8 +213,8 @@ async def test_refresh_records_failures_and_drops_stale(clock: FakeClock) -> Non
 
 
 def test_equal_rank_prefers_smaller_known_weights_then_unknown_last() -> None:
-    from local_delegate.contracts.models import ModelProfile
-    from local_delegate.providers.registry import ModelRegistry
+    from multi_agent_delegate.contracts.models import ModelProfile
+    from multi_agent_delegate.providers.registry import ModelRegistry
 
     def p(mid: str, size: int | None) -> ModelProfile:
         return ModelProfile(provider_id="x", model_id=mid, rank=1000, estimated_weights_bytes=size)

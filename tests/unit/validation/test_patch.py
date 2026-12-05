@@ -8,8 +8,8 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from local_delegate.contracts import DelegateError, ErrorCode, PatchOutput, WorkspaceSpec
-from local_delegate.validation.patch import (
+from multi_agent_delegate.contracts import DelegateError, ErrorCode, PatchOutput, WorkspaceSpec
+from multi_agent_delegate.validation.patch import (
     DenyMatcher,
     FilePatch,
     Hunk,

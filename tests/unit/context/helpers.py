@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from local_delegate.contracts.models import TaskRequest, TaskType
+from multi_agent_delegate.contracts.models import TaskRequest, TaskType
 
 
 def req(*paths: str, workspace_id: str = "ws", validate: bool = True) -> TaskRequest:
