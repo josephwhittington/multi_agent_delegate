@@ -1,0 +1,14 @@
+{
+  "format_version": 1,
+  "provisional": true,
+  "note": "Spec section 5 candidate table. PROVISIONAL estimates, not validated capacity. disk_weights_bytes is the approximate size of the weights file on disk; it is NOT runtime memory (KV cache and scratch buffers are extra). concurrency_cap is the conservative lower bound of the spec range; benchmark before raising it. Capabilities are deliberately absent: they come only from provider metadata or explicit configuration, never from a model name. Entries apply only to an exact model_id match.",
+  "profiles": [
+    {"model_id": "qwen2.5-coder:3b", "disk_weights_bytes": 1900000000, "concurrency_cap": 2, "concurrency_range": [2, 4], "rank": 0, "task_focus": ["generate_code", "classify", "generate_tests"]},
+    {"model_id": "qwen3:4b", "disk_weights_bytes": 2500000000, "concurrency_cap": 2, "concurrency_range": [2, 4], "rank": 1, "task_focus": ["summarize", "classify", "extract", "custom"]},
+    {"model_id": "qwen3.5:4b-q4_K_M", "disk_weights_bytes": 3300000000, "concurrency_cap": 2, "concurrency_range": [2, 4], "rank": 2, "task_focus": ["summarize", "extract", "explain_code", "analyze_logs", "custom"]},
+    {"model_id": "granite4:7b-a1b-h", "disk_weights_bytes": 4200000000, "concurrency_cap": 1, "concurrency_range": [1, 2], "rank": 3, "task_focus": ["extract", "classify"]},
+    {"model_id": "qwen2.5-coder:7b", "disk_weights_bytes": 4700000000, "concurrency_cap": 1, "concurrency_range": [1, 1], "rank": 4, "task_focus": ["generate_code", "propose_patch", "review_code"]},
+    {"model_id": "deepseek-r1:7b", "disk_weights_bytes": 4700000000, "concurrency_cap": 1, "concurrency_range": [1, 1], "rank": 5, "task_focus": ["explain_code", "review_code", "analyze_logs"]},
+    {"model_id": "qwen3.5:9b", "disk_weights_bytes": 6600000000, "concurrency_cap": 1, "concurrency_range": [1, 1], "rank": 6, "task_focus": ["review_code", "propose_patch", "generate_tests"]}
+  ]
+}

@@ -1,0 +1,43 @@
+"""Builds provider adapters from ``AppConfig`` (the service wires the result)."""
+
+from __future__ import annotations
+
+import httpx
+
+from local_delegate.contracts import AppConfig, Clock, DelegateError, ErrorCode, Provider
+
+from .ollama import OllamaProvider
+from .openai_compat import OpenAICompatProvider
+
+
+def build_providers(
+    config: AppConfig,
+    client: httpx.AsyncClient | None = None,
+    clock: Clock | None = None,
+) -> list[Provider]:
+    """One adapter per enabled ``ProviderSpec``, in config order.
+
+    With ``client=None`` each provider owns a private ``httpx.AsyncClient`` (closed by its
+    ``aclose()``); a supplied client is shared and stays owned by the caller. Raises
+    ACCESS_DENIED for a non-loopback ``base_url`` without ``remote=true``.
+    """
+    providers: list[Provider] = []
+    for spec in config.providers:
+        if not spec.enabled:
+            continue
+        if spec.kind == "ollama":
+            providers.append(OllamaProvider(spec, client, clock))
+        elif spec.kind == "openai_compat":
+            profiles = [m for m in config.models if m.provider_id == spec.id]
+            providers.append(OpenAICompatProvider(spec, client, clock, profiles=profiles))
+        else:  # pragma: no cover - Literal-typed, unreachable with validated config
+            raise DelegateError(ErrorCode.INVALID_INPUT, f"unknown provider kind for {spec.id!r}")
+    return providers
+
+
+async def close_providers(providers: list[Provider]) -> None:
+    """Close clients owned by providers built here (no-op for shared clients)."""
+    for p in providers:
+        aclose = getattr(p, "aclose", None)
+        if aclose is not None:
+            await aclose()
