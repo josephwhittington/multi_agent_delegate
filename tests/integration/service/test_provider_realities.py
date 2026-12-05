@@ -137,4 +137,3 @@ async def test_discovery_runs_once_before_first_generate(make_service: Factory) 
     await h.service.execute(make_request(TaskType.CLASSIFY, "t2"))
     await h.service.list_models()
     assert p.listed == 1
-
