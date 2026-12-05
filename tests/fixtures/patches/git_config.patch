@@ -1,0 +1,6 @@
+--- a/.git/config
++++ b/.git/config
+@@ -1 +1,3 @@
+ [core]
++[core]
++	fsmonitor = calc.exe
