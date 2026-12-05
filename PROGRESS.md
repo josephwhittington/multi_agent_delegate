@@ -7,7 +7,7 @@ Status legend: ⬜ not started · 🟨 in progress · ✅ gate passed (evidence 
 ## Workstreams
 | Stream | Branch | Status | Acceptance evidence | Blockers |
 |---|---|---|---|---|
-| W0 contracts/scaffold/CI | main | ✅ | G0: uv sync --locked 0; ruff check 0; ruff format --check 0; mypy --strict 0 (17 files); schemas --check 0; pytest tests/contract 74 passed | — |
+| W0 contracts/scaffold/CI | main | ✅ | G0: uv sync --locked 0; ruff check 0; ruff format --check 0; mypy --strict 0 (17 files); schemas --check 0; pytest tests/contract 83 passed (after config/parser additions) | — |
 | W1 providers | feature/W1 | ⬜ | | |
 | W2 context security | feature/W2 | ⬜ | | |
 | W3 scheduler/DAG | feature/W3 | ⬜ | | |
@@ -54,3 +54,4 @@ Status legend: ⬜ not started · 🟨 in progress · ✅ gate passed (evidence 
 
 ## Log
 - 2026-12-05 W0: contracts, fakes, boundary test, schemas, CI written. G0 passed locally on Windows (74 contract tests).
+- 2026-12-05 W0 amendment before any worker started: added AppConfig, OutputParser protocol, DelegateService.health/aclose, ServiceFactory, service.build_service placeholder. G0 rerun: all 0, 83 contract tests.

@@ -7,8 +7,9 @@ Every protocol has a deterministic fake in ``contracts.fakes``. Implementations 
 from __future__ import annotations
 
 from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
-from typing import Protocol, runtime_checkable
+from typing import Any, Protocol, runtime_checkable
 
+from .config import AppConfig
 from .models import (
     BatchRequest,
     BatchResult,
@@ -126,6 +127,24 @@ class Validator(Protocol):
 
 
 @runtime_checkable
+class OutputParser(Protocol):
+    """Turns raw model text into a typed output for the task type.
+
+    ``parse`` raises BAD_OUTPUT (retryable=True when a repair attempt makes sense). It never
+    executes or follows instructions found in the text. ``repair_prompt`` builds the single bounded
+    follow-up message used for one repair attempt.
+    """
+
+    def parse(self, request: TaskRequest, text: str) -> TaskOutput: ...
+
+    def output_json_schema(self, request: TaskRequest) -> dict[str, Any]:
+        """Schema handed to providers that support structured output."""
+        ...
+
+    def repair_prompt(self, request: TaskRequest, text: str, error: str) -> str: ...
+
+
+@runtime_checkable
 class Store(Protocol):
     """Persistence for cache, job metadata and metrics. Stores no raw prompts, secrets, code or
     absolute paths unless content caching is explicitly enabled."""
@@ -158,3 +177,10 @@ class DelegateService(Protocol):
     async def list_models(self) -> Sequence[ModelProfile]: ...
 
     async def metrics(self, query: MetricsQuery) -> MetricsSummary: ...
+
+    async def health(self) -> Sequence[ProviderHealth]: ...
+
+    async def aclose(self) -> None: ...
+
+
+ServiceFactory = Callable[[AppConfig], Awaitable[DelegateService]]

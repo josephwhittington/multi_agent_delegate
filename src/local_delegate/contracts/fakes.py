@@ -546,6 +546,7 @@ class FakeDelegateService:
         self.requests: list[TaskRequest] = []
         self.cancelled: list[str] = []
         self.store = FakeStore()
+        self.closed = False
 
     @staticmethod
     def _echo(req: TaskRequest) -> TaskResult:
@@ -590,7 +591,46 @@ class FakeDelegateService:
     async def metrics(self, query: MetricsQuery) -> MetricsSummary:
         return await self.store.query_metrics(query)
 
+    async def health(self) -> Sequence[ProviderHealth]:
+        return [ProviderHealth(provider_id="fake", healthy=True, version="fake-1")]
+
+    async def aclose(self) -> None:
+        self.closed = True
+
 
 def output_json(output: TaskOutput) -> str:
     """Serialise an output the way a well-behaved model would reply (for scripting fakes)."""
     return json.dumps(output.model_dump(mode="json"))
+
+
+# ---------------------------------------------------------------- output parser
+
+
+class FakeOutputParser:
+    """Accepts a JSON object whose ``kind`` matches the task type's expected output. Anything
+    else raises BAD_OUTPUT (retryable, so the service may attempt one repair)."""
+
+    def __init__(self) -> None:
+        self.repairs: list[str] = []
+
+    def parse(self, request: TaskRequest, text: str) -> TaskOutput:
+        from pydantic import TypeAdapter, ValidationError
+
+        try:
+            data = json.loads(text)
+        except ValueError as e:
+            raise DelegateError(ErrorCode.BAD_OUTPUT, "output is not JSON", retryable=True) from e
+        if not isinstance(data, dict) or data.get("kind") != EXPECTED_OUTPUT_KIND[request.task_type]:
+            raise DelegateError(ErrorCode.BAD_OUTPUT, "unexpected output kind", retryable=True)
+        try:
+            out: TaskOutput = TypeAdapter(TaskOutput).validate_python(data)
+        except ValidationError as e:
+            raise DelegateError(ErrorCode.BAD_OUTPUT, "output failed schema", retryable=True) from e
+        return out
+
+    def output_json_schema(self, request: TaskRequest) -> dict[str, object]:
+        return {"type": "object", "properties": {"kind": {"const": EXPECTED_OUTPUT_KIND[request.task_type]}}}
+
+    def repair_prompt(self, request: TaskRequest, text: str, error: str) -> str:
+        self.repairs.append(request.task_id)
+        return f"Your previous reply was invalid ({error}). Reply with only the JSON object."
