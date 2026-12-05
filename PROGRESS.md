@@ -14,7 +14,7 @@ Status legend: ⬜ not started · 🟨 in progress · ✅ gate passed (evidence 
 | W4 validation | feature/W4 → main | ✅ merged | Integrator rerun on main (all but W7, contracts v1.1): ruff 0, format 0, mypy 0 (53 files), schemas 0, pytest 1259 passed / 1 skipped / 1 live deselected; overall coverage 98% (6115 stmts). | none |
 | W5 storage/telemetry | feature/W5 → main | ✅ merged | Integrator rerun on main after merge: ruff 0, format 0, mypy 0, schemas 0, pytest 192 passed, storage coverage 99% (464 stmts, 0 missed). Agent also ran a fault-injection check proving T11 can fail. | none |
 | W6 MCP/CLI | feature/W6 → main | ✅ merged | Integrator rerun on main (W1+W3+W5+W6+W8): ruff 0, format 0, mypy 0 (41 files), schemas 0, pytest 676 passed / 1 live deselected; overall coverage 98% (4177 stmts). | none |
-| W7 evaluation | feature/W7 | 🟨 | | |
+| W7 evaluation | feature/W7 → main | ✅ merged | Integrator rerun on main (all streams): ruff 0, format 0, mypy src 0 (54) + mypy evals 0 (20), schemas 0, pytest 1398 passed / 1 skipped / 1 live deselected, coverage 98%; corpus validator 0 (48 cases, 17 holdout, 8 injection, 5 edge). | none |
 | W8 service/routing | feature/W8 → main | ✅ merged (on fakes) | Integrator rerun on main (W1+W3+W5+W8): ruff 0, format 0, mypy 0 (36 files), schemas 0, pytest 558 passed / 1 live deselected; service coverage 98%. Real-module wiring (build_service) pending. | none |
 | W9 integration/release | main | ⬜ | | |
 
@@ -23,7 +23,7 @@ Status legend: ⬜ not started · 🟨 in progress · ✅ gate passed (evidence 
 |---|---|---|
 | G0 install/lint/types/contracts | ✅ | 2026-12-05, Windows, see W0 row |
 | G1 per-PR tests + coverage | ⬜ | |
-| G2 Linux + Windows CI | ⏸ Linux | Repo is local only; workflow exists but has not run on Linux. Windows runs locally. |
+| G2 Linux + Windows CI | ⏸ Linux / ✅ Windows local | Repo is local only; workflow exists but has not run on Linux. Windows runs locally. |
 | G3 security | ⬜ | |
 | G4 live 3070 Ti | ⬜ | |
 | G5 clean install / Claude Code | ⬜ | |
@@ -69,3 +69,5 @@ Status legend: ⬜ not started · 🟨 in progress · ✅ gate passed (evidence 
 - 2026-12-05 Merged W4 (3a74d0b). Residual risks: temp copy is not a sandbox and allow_network=False is NOT enforced (profiles run only for trusted workspaces); brief Job Object assignment race on Windows; test output not redacted; POSIX kill path unverified locally (Linux CI not run).
 - 2026-12-05 Integration: real `build_service` (service/factory.py) wires W1 providers + registry, W2 context, W3 scheduler (pool caps = min(concurrency_cap, server_parallel), resident weights per pool), W4 parser/validator, W5 store (recover_interrupted at startup). Placeholder tests replaced by offline real-service tests (provider pointed at closed port 127.0.0.1:9). Gates: ruff 0, format 0, mypy 0 (54 files), pytest 1259 passed / 1 skipped / 1 live deselected, coverage 98%.
 - 2026-12-05 Live smoke (manual, not a benchmark): build_service against Ollama 0.40.21. Routing picked qwen2.5-coder:3b (rank 0). summarize/review_code on a 7-line file succeeded with grounded evidence (path, lines 1-7, sha256); `.env` was withheld (warning "files not examined: .env (secret)"). Cold first call 39 s (model load); warm calls 0.3–1.4 s. `ollama ps`: qwen2.5-coder:3b 2.2 GB, 100% GPU, ctx 4096. Quality note: the review put the divide-by-zero issue in `summary` but returned zero `findings` — validator accepts empty findings; to be measured by W7 evals, not assumed.
+- 2026-12-05 W9 offline e2e (tests/e2e/test_flows.py, 11 tests, 3x repeat stable): flows A (MCP batch fan-out, pool cap honoured), D (fabricated evidence rejected), E (patch validated in temp copy with trusted profile; untrusted never executes; original byte-identical), F (repair, bounded escalation), failed dependency blocks only descendants, cancellation releases permits, secrets/injection/paths absent from provider input and SQLite files, path escape rejected before provider, remote never used unauthorised. Found + fixed during integration: registry ranked equal-rank unknown models alphabetically (could pick a larger model first) → now smaller known weights first.
+- 2026-12-05 Merged W7 (fa5d16c). Proposals deferred: Provider.unload (bench talks to Ollama directly in live mode), loaded-model sizes in ProviderHealth, permit occupancy in metrics, TaskRequest.temperature. `allow_patch` is unused by every component (V1 never applies patches) — consistent with W7's use.
