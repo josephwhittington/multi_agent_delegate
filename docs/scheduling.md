@@ -149,12 +149,16 @@ Timers sleep on the injected clock:
 
 ```python
 def estimator(req: TaskRequest) -> ResourceEstimate:
-    profile = registry.route(req)                     # chosen provider/model
+    profile = registry.route(req)  # chosen provider/model
     kv = (profile.estimated_kv_bytes_per_token or DEFAULT_KV) * (req.context_tokens + req.max_output_tokens)
     return ResourceEstimate(pool=f"{profile.provider_id}/{profile.model_id}", slots=1, vram_bytes=kv)
 
+
 scheduler = AsyncScheduler(
-    worker, estimator, cfg.scheduler, clock,
+    worker,
+    estimator,
+    cfg.scheduler,
+    clock,
     pool_caps=lambda key: registry.by_pool(key).concurrency_cap,
     pool_base_vram=lambda key: registry.by_pool(key).estimated_weights_bytes or 0,
 )
