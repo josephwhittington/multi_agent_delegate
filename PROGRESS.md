@@ -13,7 +13,7 @@ Status legend: ⬜ not started · 🟨 in progress · ✅ gate passed (evidence 
 | W3 scheduler/DAG | feature/W3 → main | ✅ merged | Integrator rerun on main (W1+W3+W5): ruff 0, format 0, mypy 0 (32 files), schemas 0, pytest 438 passed; scheduling coverage 98%; scheduler suite 3x repeat 73 passed each. | none |
 | W4 validation | feature/W4 | 🟨 | | |
 | W5 storage/telemetry | feature/W5 → main | ✅ merged | Integrator rerun on main after merge: ruff 0, format 0, mypy 0, schemas 0, pytest 192 passed, storage coverage 99% (464 stmts, 0 missed). Agent also ran a fault-injection check proving T11 can fail. | none |
-| W6 MCP/CLI | feature/W6 | 🟨 | | |
+| W6 MCP/CLI | feature/W6 → main | ✅ merged | Integrator rerun on main (W1+W3+W5+W6+W8): ruff 0, format 0, mypy 0 (41 files), schemas 0, pytest 676 passed / 1 live deselected; overall coverage 98% (4177 stmts). | none |
 | W7 evaluation | feature/W7 | 🟨 | | |
 | W8 service/routing | feature/W8 → main | ✅ merged (on fakes) | Integrator rerun on main (W1+W3+W5+W8): ruff 0, format 0, mypy 0 (36 files), schemas 0, pytest 558 passed / 1 live deselected; service coverage 98%. Real-module wiring (build_service) pending. | none |
 | W9 integration/release | main | ⬜ | | |
@@ -42,7 +42,7 @@ Status legend: ⬜ not started · 🟨 in progress · ✅ gate passed (evidence 
 | T09 cache invalidation | W5/W8 | tests/integration/storage/test_cache.py::test_T09_* (store side) | 🟨 store ✅, service pending |
 | T10 remote denied | W1/W8 | tests/unit/providers/test_policy.py::test_t10_all_flag_combinations (8 combos) | 🟨 provider ✅, service pending |
 | T11 metrics redaction | W5 | tests/integration/storage/test_metrics_redaction.py::test_T11_* | ✅ |
-| T12 MCP subprocess | W6 | | ⬜ |
+| T12 MCP subprocess | W6 | tests/integration/mcp_server/test_stdio_subprocess.py::test_T12_* (fake service, path with spaces + apostrophe) | ✅ |
 | T13 batch output ordering | W8 | tests/integration/service/test_batch_retry_cancel.py::test_T13_* | ✅ (fakes) |
 | T14 overload retry, expiry | W3/W8 | tests/unit/scheduling/test_scheduler.py::test_T14_* (expiry) | 🟨 expiry ✅, service retry pending |
 | T15 live Ollama Qwen 4B | W1/live | tests/integration/providers/test_live_ollama.py (-m live) | ✅ 1 sample: Ollama 0.40.21, qwen3:4b Q4_K_M, size_vram==size (gpu_fraction 1.0), ~147 tok/s single request, 2048 ctx. One sample, not a benchmark. |
@@ -62,3 +62,4 @@ Status legend: ⬜ not started · 🟨 in progress · ✅ gate passed (evidence 
 - 2026-12-05 PAUSED (usage limit). Running agents W2, W4, W6, W7, W8 stopped; their branches keep whatever they committed. Resume: inspect each feature branch (git log contracts-v1..feature/Wn), relaunch or finish the stream, then verify + merge W2, W4, W6, W8, W7; then contracts v1.1 (pending proposals above), build_service wiring, W9, G3–G5.
 - 2026-12-05 RESUMED: W2, W4, W6, W7, W8 agents resumed from their saved context and existing worktree changes.
 - 2026-12-05 Merged W8 (78ceb96). Service side of T09/T10/T14 passes on fakes. Thinking-token floor (512), length→BAD_OUTPUT, provider preflight mirroring and lazy list_models discovery implemented. Contract proposals: Validator.version, ResourceEstimate.pool_fixed_vram_bytes (same as W3's), optional JobContext for WorkerCallback. Wiring dependency: scheduler must pass the identical TaskRequest object to the worker.
+- 2026-12-05 Merged W6 (bbaf52d). Locked mcp is 2.3.0: FastMCP renamed to mcp.server.mcpserver.MCPServer. Config loader currently duplicated (mcp_server/config.py + byte-identical cli/config.py mirror, enforced by test) — contract v1.1 will move it into contracts. install-snippet quoting verified in real powershell.exe and cmd.exe.
