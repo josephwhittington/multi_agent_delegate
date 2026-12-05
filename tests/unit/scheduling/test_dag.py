@@ -83,13 +83,12 @@ def test_property_accepts_iff_acyclic_and_complete(g: tuple[list[str], dict[str,
             graphlib.TopologicalSorter(deps).prepare()
         except graphlib.CycleError:
             acyclic = False
-    try:
-        result = validate_graph(tasks)
-    except DelegateError as e:
-        assert e.code is ErrorCode.INVALID_INPUT
-        assert not (complete and acyclic)
+    if not (complete and acyclic):
+        with pytest.raises(DelegateError) as ei:
+            validate_graph(tasks)
+        assert ei.value.code is ErrorCode.INVALID_INPUT
         return
-    assert complete and acyclic
+    result = validate_graph(tasks)
     assert sorted(result) == sorted(order)
     pos = {t: i for i, t in enumerate(result)}
     for t, ds in deps.items():

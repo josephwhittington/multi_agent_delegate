@@ -163,7 +163,9 @@ def test_property_permits_never_negative_or_over_caps(seq: list[tuple[object, ..
         kind = op[0]
         if kind == "reserve":
             _, p, vram, slots = op
-            assert isinstance(p, str) and isinstance(vram, int) and isinstance(slots, int)
+            assert isinstance(p, str)
+            assert isinstance(vram, int)
+            assert isinstance(slots, int)
             try:
                 pool.check_feasible(est(p, vram, slots))
             except DelegateError:

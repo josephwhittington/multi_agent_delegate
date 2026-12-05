@@ -4,6 +4,7 @@ asyncio events, request builders and a harness that asserts no permit leaks afte
 from __future__ import annotations
 
 import asyncio
+import itertools
 from collections import defaultdict
 from collections.abc import AsyncIterator, Callable
 from typing import Any
@@ -154,7 +155,7 @@ class Harness:
 def assert_legal_history(sched: AsyncScheduler, job_id: str) -> None:
     hist = sched.transitions(job_id)
     assert hist[0] is Status.QUEUED
-    for a, b in zip(hist, hist[1:], strict=False):
+    for a, b in itertools.pairwise(hist):
         assert b in STATUS_TRANSITIONS[a], f"{a} -> {b}"
 
 
