@@ -11,7 +11,7 @@ Status legend: ⬜ not started · 🟨 in progress · ✅ gate passed (evidence 
 | W1 providers | feature/W1 → main | ✅ merged | Integrator rerun on main (W1+W5): ruff 0, format 0, mypy 0 (29 files), schemas 0, pytest 365 passed / 1 live deselected; providers+storage coverage 99%. Agent: providers 98%; live T15 1 passed. | none |
 | W2 context security | feature/W2 → main | ✅ merged | Integrator rerun on main (W1,W2,W3,W5,W6,W8): ruff 0, format 0, mypy 0 (48 files), schemas 0, pytest 954 passed / 1 skipped (8.3 short names disabled on F:, legitimate) / 1 live deselected; overall coverage 98% (4840 stmts). | none |
 | W3 scheduler/DAG | feature/W3 → main | ✅ merged | Integrator rerun on main (W1+W3+W5): ruff 0, format 0, mypy 0 (32 files), schemas 0, pytest 438 passed; scheduling coverage 98%; scheduler suite 3x repeat 73 passed each. | none |
-| W4 validation | feature/W4 | 🟨 | | |
+| W4 validation | feature/W4 → main | ✅ merged | Integrator rerun on main (all but W7, contracts v1.1): ruff 0, format 0, mypy 0 (53 files), schemas 0, pytest 1259 passed / 1 skipped / 1 live deselected; overall coverage 98% (6115 stmts). | none |
 | W5 storage/telemetry | feature/W5 → main | ✅ merged | Integrator rerun on main after merge: ruff 0, format 0, mypy 0, schemas 0, pytest 192 passed, storage coverage 99% (464 stmts, 0 missed). Agent also ran a fault-injection check proving T11 can fail. | none |
 | W6 MCP/CLI | feature/W6 → main | ✅ merged | Integrator rerun on main (W1+W3+W5+W6+W8): ruff 0, format 0, mypy 0 (41 files), schemas 0, pytest 676 passed / 1 live deselected; overall coverage 98% (4177 stmts). | none |
 | W7 evaluation | feature/W7 | 🟨 | | |
@@ -36,9 +36,9 @@ Status legend: ⬜ not started · 🟨 in progress · ✅ gate passed (evidence 
 | T03 DAG ordering/blocking | W3 | tests/unit/scheduling/test_scheduler.py::test_T03_* | ✅ |
 | T04 duplicate/cyclic DAG | W3 | tests/unit/scheduling/test_scheduler.py::test_T04_* | ✅ |
 | T05 traversal/junction | W2 | tests/security/context/test_t05_access.py::test_t05_* (31 hostile paths + real junction, spy proves zero opens) | ✅ |
-| T06 malformed JSON repair/escalate | W4/W8 | tests/integration/service/test_pipeline.py::test_T06_* (service, fake parser) | 🟨 service ✅, W4 parser pending |
-| T07 stale hash / forbidden patch | W4 | | ⬜ |
-| T08 failing test + timeout kill | W4 | | ⬜ |
+| T06 malformed JSON repair/escalate | W4/W8 | tests/unit/validation/test_parser.py::test_T06_* + tests/integration/service/test_pipeline.py::test_T06_* | ✅ |
+| T07 stale hash / forbidden patch | W4 | tests/security/validation/test_patch_safety.py::test_T07_* (22 malicious fixtures, tree byte-identical) | ✅ |
+| T08 failing test + timeout kill | W4 | tests/security/validation/test_runner.py::test_T08_* (grandchild PID verified dead) | ✅ |
 | T09 cache invalidation | W5/W8 | tests/integration/storage/test_cache.py::test_T09_* (store side) | 🟨 store ✅, service pending |
 | T10 remote denied | W1/W8 | tests/unit/providers/test_policy.py::test_t10_all_flag_combinations (8 combos) | 🟨 provider ✅, service pending |
 | T11 metrics redaction | W5 | tests/integration/storage/test_metrics_redaction.py::test_T11_* | ✅ |
@@ -66,3 +66,4 @@ Status legend: ⬜ not started · 🟨 in progress · ✅ gate passed (evidence 
 - 2026-12-05 Merged W2 (1318688). Real symlinks and junctions exercised on this host. Residual risks (Windows TOCTOU without O_NOFOLLOW, hard links, growing log files) documented in docs/context.md.
 - 2026-12-05 contracts v1.1 (additive, schema_version stays 1.0): config loader moved to `contracts/config_loader.py` (removes duplicated mcp_server/cli copies + mirror test); `OmittedItem.reason` gains "duplicate" (path aliases no longer reported as "ignored"). Gates: ruff 0, format 0, mypy 0 (47 files), schemas 0, pytest 953 passed / 1 skipped / 1 live deselected.
   Deferred proposals (not needed for correctness; handled locally): ModelProfile.source (W1 registry tracks provisional), InferenceRequest.deadline_ms (service cancels via token at deadline), InferenceResponse.thinking_tokens, Validator.version (service ctor arg), ResourceEstimate.pool_fixed_vram_bytes (W3 pool_base_vram), WorkerCallback JobContext (request identity preserved by W3 — verified).
+- 2026-12-05 Merged W4 (3a74d0b). Residual risks: temp copy is not a sandbox and allow_network=False is NOT enforced (profiles run only for trusted workspaces); brief Job Object assignment race on Windows; test output not redacted; POSIX kill path unverified locally (Linux CI not run).
