@@ -9,7 +9,7 @@ Status legend: ⬜ not started · 🟨 in progress · ✅ gate passed (evidence 
 |---|---|---|---|---|
 | W0 contracts/scaffold/CI | main | ✅ | G0: uv sync --locked 0; ruff check 0; ruff format --check 0; mypy --strict 0 (17 files); schemas --check 0; pytest tests/contract 83 passed (after config/parser additions) | — |
 | W1 providers | feature/W1 → main | ✅ merged | Integrator rerun on main (W1+W5): ruff 0, format 0, mypy 0 (29 files), schemas 0, pytest 365 passed / 1 live deselected; providers+storage coverage 99%. Agent: providers 98%; live T15 1 passed. | none |
-| W2 context security | feature/W2 | 🟨 | | |
+| W2 context security | feature/W2 → main | ✅ merged | Integrator rerun on main (W1,W2,W3,W5,W6,W8): ruff 0, format 0, mypy 0 (48 files), schemas 0, pytest 954 passed / 1 skipped (8.3 short names disabled on F:, legitimate) / 1 live deselected; overall coverage 98% (4840 stmts). | none |
 | W3 scheduler/DAG | feature/W3 → main | ✅ merged | Integrator rerun on main (W1+W3+W5): ruff 0, format 0, mypy 0 (32 files), schemas 0, pytest 438 passed; scheduling coverage 98%; scheduler suite 3x repeat 73 passed each. | none |
 | W4 validation | feature/W4 | 🟨 | | |
 | W5 storage/telemetry | feature/W5 → main | ✅ merged | Integrator rerun on main after merge: ruff 0, format 0, mypy 0, schemas 0, pytest 192 passed, storage coverage 99% (464 stmts, 0 missed). Agent also ran a fault-injection check proving T11 can fail. | none |
@@ -35,7 +35,7 @@ Status legend: ⬜ not started · 🟨 in progress · ✅ gate passed (evidence 
 | T02 cancel queued/running | W3 | tests/unit/scheduling/test_scheduler.py::test_T02_* | ✅ |
 | T03 DAG ordering/blocking | W3 | tests/unit/scheduling/test_scheduler.py::test_T03_* | ✅ |
 | T04 duplicate/cyclic DAG | W3 | tests/unit/scheduling/test_scheduler.py::test_T04_* | ✅ |
-| T05 traversal/junction | W2 | | ⬜ |
+| T05 traversal/junction | W2 | tests/security/context/test_t05_access.py::test_t05_* (31 hostile paths + real junction, spy proves zero opens) | ✅ |
 | T06 malformed JSON repair/escalate | W4/W8 | tests/integration/service/test_pipeline.py::test_T06_* (service, fake parser) | 🟨 service ✅, W4 parser pending |
 | T07 stale hash / forbidden patch | W4 | | ⬜ |
 | T08 failing test + timeout kill | W4 | | ⬜ |
@@ -63,3 +63,4 @@ Status legend: ⬜ not started · 🟨 in progress · ✅ gate passed (evidence 
 - 2026-12-05 RESUMED: W2, W4, W6, W7, W8 agents resumed from their saved context and existing worktree changes.
 - 2026-12-05 Merged W8 (78ceb96). Service side of T09/T10/T14 passes on fakes. Thinking-token floor (512), length→BAD_OUTPUT, provider preflight mirroring and lazy list_models discovery implemented. Contract proposals: Validator.version, ResourceEstimate.pool_fixed_vram_bytes (same as W3's), optional JobContext for WorkerCallback. Wiring dependency: scheduler must pass the identical TaskRequest object to the worker.
 - 2026-12-05 Merged W6 (bbaf52d). Locked mcp is 2.3.0: FastMCP renamed to mcp.server.mcpserver.MCPServer. Config loader currently duplicated (mcp_server/config.py + byte-identical cli/config.py mirror, enforced by test) — contract v1.1 will move it into contracts. install-snippet quoting verified in real powershell.exe and cmd.exe.
+- 2026-12-05 Merged W2 (1318688). Real symlinks and junctions exercised on this host. Residual risks (Windows TOCTOU without O_NOFOLLOW, hard links, growing log files) documented in docs/context.md.
