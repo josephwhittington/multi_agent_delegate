@@ -202,24 +202,46 @@ def _omit_structured(d: dict[str, Any], max_tokens: int, warnings: list[str]) ->
     return d
 
 
+#: Run metadata that may be dropped (with one warning) before falling back to status only.
+_METADATA_FIELDS = ("usage", "timing", "schema_version", "attempts", "cache_hit", "model_digest", "provider_id")
+
+
+def _drop_metadata(d: dict[str, Any], max_tokens: int, warnings: list[str]) -> dict[str, Any]:
+    dropped = [k for k in _METADATA_FIELDS if k in d]
+    for k in dropped:
+        del d[k]
+    if dropped:
+        warnings.append(f"run metadata ({', '.join(dropped)}) dropped to fit the {max_tokens}-token limit")
+    return d
+
+
+def _status_only(d: dict[str, Any], max_tokens: int, n_warnings: int) -> dict[str, Any]:
+    """Last resort: identity, status and error. Guaranteed tiny except for pathological ids."""
+    keep: dict[str, Any] = {k: d[k] for k in ("status", "task_id", "job_id") if k in d}
+    if "error" in d:
+        err = dict(d["error"])
+        msg = str(err.get("safe_message", ""))
+        if len(msg) > 120:
+            err["safe_message"] = msg[:100] + TRUNCATION_MARK
+        keep["error"] = err
+    keep["warnings"] = [f"reduced to status only to fit the {max_tokens}-token limit; {n_warnings} warning(s) dropped"]
+    for extra in ("notice", "omitted"):
+        if extra in d and _fits({**keep, extra: d[extra]}, max_tokens):
+            keep[extra] = d[extra]
+    return keep
+
+
 def _bound(d: dict[str, Any], max_tokens: int) -> dict[str, Any]:
     warnings: list[str] = list(d.get("warnings") or [])
     d["warnings"] = warnings
-    if not _fits(d, max_tokens):
-        d = _shorten_texts(d, max_tokens, warnings)
+    steps = (_shorten_texts, _omit_structured, _drop_metadata)
+    for step in steps:
+        if _fits(d, max_tokens):
+            break
+        d = step(d, max_tokens, warnings)
         d["warnings"] = warnings
     if not _fits(d, max_tokens):
-        d = _omit_structured(d, max_tokens, warnings)
-    if not _fits(d, max_tokens):
-        # Last resort: identity, status and error only. Warnings themselves may be what overflows.
-        keep: dict[str, Any] = {
-            k: d[k] for k in ("status", "task_id", "job_id", "error", "notice", "omitted") if k in d
-        }
-        keep["warnings"] = [
-            f"response reduced to status only: even without payloads it exceeded the {max_tokens}-token limit; "
-            f"{len(warnings)} warning(s) dropped"
-        ]
-        d = keep
+        d = _status_only(d, max_tokens, len(warnings))
     if not d.get("warnings"):
         d.pop("warnings", None)
     return d
@@ -230,6 +252,9 @@ def _bound(d: dict[str, Any], max_tokens: int) -> dict[str, Any]:
 
 def result_dict(result: TaskResult, max_tokens: int) -> dict[str, Any]:
     d: dict[str, Any] = result.model_dump(mode="json", exclude_none=True)
+    for key in ("evidence", "validation", "artifacts"):  # empty lists carry no information
+        if d.get(key) == []:
+            del d[key]
     d["notice"] = NOTICE
     return _bound(d, max_tokens)
 
