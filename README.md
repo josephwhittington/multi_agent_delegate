@@ -43,6 +43,7 @@ per-requirement evidence, gate status and measured benchmark results, and
    kind = "ollama"
    base_url = "http://127.0.0.1:11434"
    server_parallel = 4          # must match OLLAMA_NUM_PARALLEL
+   # think = "off"              # default; thinking models otherwise burn the output budget
 
    [scheduler]
    global_slots = 2             # spec default; raise only after benchmarking

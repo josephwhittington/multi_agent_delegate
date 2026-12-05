@@ -237,6 +237,8 @@ class OllamaProvider(HttpProviderBase):
         }
         if request.json_schema is not None:
             body["format"] = request.json_schema
+        if self._spec.think != "model_default":
+            body["think"] = self._spec.think == "on"
         return body
 
     async def generate(self, request: InferenceRequest, cancellation: CancellationToken) -> InferenceResponse:

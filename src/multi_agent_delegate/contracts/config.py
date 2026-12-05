@@ -65,6 +65,11 @@ class ProviderSpec(_Cfg):
     request_timeout_s: float = Field(default=300.0, gt=0)
     #: Mirrors the daemon's OLLAMA_NUM_PARALLEL; the scheduler never assumes it can change it.
     server_parallel: int = Field(default=1, ge=1)
+    #: Ollama only: hidden reasoning on thinking models (qwen3/qwen3.5). ``"off"`` (default) sends
+    #: ``think: false`` on every chat request; without it those models spent the whole output
+    #: budget thinking and returned no JSON answer. Non-thinking models accept the flag.
+    #: ``"on"`` sends ``think: true``; ``"model_default"`` omits the flag.
+    think: Literal["off", "on", "model_default"] = "off"
 
 
 class SchedulerSpec(_Cfg):

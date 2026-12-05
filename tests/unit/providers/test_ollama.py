@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from typing import Literal
 
 import httpx
 import pytest
@@ -59,6 +60,29 @@ async def test_chat_body_without_schema_or_seed(provider: OllamaProvider, router
     assert "format" not in body
     assert "seed" not in body["options"]
     assert "stop" not in body["options"]
+
+
+async def test_thinking_off_by_default(provider: OllamaProvider, router: respx.MockRouter) -> None:
+    # Live finding: qwen3/qwen3.5 spent the whole num_predict on hidden thinking and returned
+    # empty content (done_reason=length). Structured tasks need the answer, not the reasoning.
+    route = router.post(BASE + "/api/chat").respond(200, json=OLLAMA.chat_ok)
+    await provider.generate(make_request(), CancellationToken())
+    assert json.loads(route.calls.last.request.content)["think"] is False
+
+
+@pytest.mark.parametrize(("think", "expected"), [("off", False), ("on", True), ("model_default", "absent")])
+async def test_think_flag_configurable(
+    client: httpx.AsyncClient,
+    clock: FakeClock,
+    router: respx.MockRouter,
+    think: Literal["off", "on", "model_default"],
+    expected: object,
+) -> None:
+    spec = ProviderSpec(id="ollama", kind="ollama", base_url=BASE, think=think)
+    route = router.post(BASE + "/api/chat").respond(200, json=OLLAMA.chat_ok)
+    await OllamaProvider(spec, client, clock).generate(make_request(), CancellationToken())
+    body = json.loads(route.calls.last.request.content)
+    assert body.get("think", "absent") == expected
 
 
 async def test_length_finish_and_digest_from_discovery(provider: OllamaProvider, router: respx.MockRouter) -> None:

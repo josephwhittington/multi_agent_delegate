@@ -14,3 +14,4 @@
 | 10 | 2026-12-05 | Result content cache off by default (metadata only) | Spec §8: content storage opt-in; also keeps code out of SQLite |
 | 11 | 2026-12-05 | Global slots default 2 even though `OLLAMA_NUM_PARALLEL=4` on the target machine | Spec §5: start at two, raise only on benchmark evidence |
 | 12 | 2026-12-05 | `mcp` 2.3.0 `MCPServer` (formerly FastMCP) | Locked SDK renamed the class; `mcp.server.fastmcp` now raises on import |
+| 13 | 2026-12-05 | Ollama `think: false` by default (`ProviderSpec.think`, tri-state string because TOML has no null) | Measured: qwen3:4b/qwen3.5:4b spent all 1024 output tokens on hidden reasoning and returned empty content; with thinking off both returned valid JSON in 119/432 tokens. Larger budgets were rejected as the default: the reasoning costs ~7–9 s per 1024 tokens and still may not finish |
