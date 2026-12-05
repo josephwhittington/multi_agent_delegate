@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 import random
+from collections.abc import Sequence
 from pathlib import Path
 
 from local_delegate.context import WorkspaceContextBuilder
@@ -79,12 +80,18 @@ async def build_service(
     *,
     clock: Clock | None = None,
     data_directory: Path | None = None,
+    providers: Sequence[Provider] | None = None,
 ) -> DelegateService:
     """Build the production service. Raises ``DelegateError`` on misconfiguration (bad workspace
     roots, unflagged remote provider). Discovery failures are tolerated: an unreachable provider
-    simply contributes no models and shows up unhealthy in ``health()``."""
+    simply contributes no models and shows up unhealthy in ``health()``.
+
+    ``providers`` replaces the configured adapters (end-to-end tests inject a fake provider so the
+    rest of the production wiring runs unchanged). Injected providers are not closed by the service.
+    """
     clock = clock or SystemClock()
-    providers = build_providers(config, clock=clock)
+    owned = providers is None
+    providers = list(providers) if providers is not None else build_providers(config, clock=clock)
     store = None
     try:
         context = WorkspaceContextBuilder(config)
@@ -111,7 +118,7 @@ async def build_service(
             return AsyncScheduler(worker, estimator, config.scheduler, clock, caps, pool_base_vram=weights)
 
         return _OwnedService(
-            owned_providers=providers,
+            owned_providers=providers if owned else [],
             config=config,
             providers=providers,
             context=context,
@@ -127,5 +134,6 @@ async def build_service(
     except BaseException:
         if store is not None:
             await store.close()
-        await close_providers(providers)
+        if owned:
+            await close_providers(providers)
         raise

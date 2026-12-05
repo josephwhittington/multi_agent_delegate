@@ -208,3 +208,14 @@ async def test_refresh_records_failures_and_drops_stale(clock: FakeClock) -> Non
     assert {p.model_id for p in result} == {"fake-small", "fake-large"}
     assert reg.last_errors == {"broken": "PROVIDER_ERROR"}
     assert not reg.is_available("broken", "stale")
+
+
+def test_equal_rank_prefers_smaller_known_weights_then_unknown_last() -> None:
+    from local_delegate.contracts.models import ModelProfile
+    from local_delegate.providers.registry import ModelRegistry
+
+    def p(mid: str, size: int | None) -> ModelProfile:
+        return ModelProfile(provider_id="x", model_id=mid, rank=1000, estimated_weights_bytes=size)
+
+    ordered = ModelRegistry._order([p("a-unknown", None), p("z-small", 1_000), p("b-big", 9_000)])
+    assert [m.model_id for m in ordered] == ["z-small", "b-big", "a-unknown"]

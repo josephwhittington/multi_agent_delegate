@@ -150,7 +150,14 @@ class ModelRegistry:
 
     @staticmethod
     def _order(profiles: Sequence[ModelProfile]) -> list[ModelProfile]:
-        return sorted(profiles, key=lambda p: (p.rank, p.provider_id, p.model_id))
+        # Spec §11: smallest validated model first. Within equal rank (e.g. several unknown
+        # models at UNKNOWN_RANK) prefer the smaller known weight size; unknown size sorts last.
+        # Never infer anything from the model name; ids are only the final deterministic tie-break.
+        def key(p: ModelProfile) -> tuple[int, int, int, str, str]:
+            size = p.estimated_weights_bytes
+            return (p.rank, size is None, size or 0, p.provider_id, p.model_id)
+
+        return sorted(profiles, key=key)
 
     def available(self) -> list[ModelProfile]:
         """Merged profiles of discovered models, in routing order (rank ascending)."""
