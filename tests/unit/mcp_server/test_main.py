@@ -85,16 +85,19 @@ def test_fake_env_uses_fake_factory(
     assert "FAKE delegate service" in capsys.readouterr().err
 
 
-def test_real_factory_placeholder_exits_1(
-    no_stdio: list[str], monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+def test_real_factory_builds_service_offline(
+    no_stdio: list[str], tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     db = tmp_path / "data dir" / "x.sqlite"
     cfg = tmp_path / "c.toml"
-    cfg.write_text(f"[storage]\npath = '{db}'\n", encoding="utf-8")
-    assert entry.run(["--config", str(cfg)]) == 1
-    assert "service unavailable" in capsys.readouterr().err
-    assert db.parent.is_dir()  # data dir prepared before build_service
-    assert no_stdio == []
+    cfg.write_text(
+        f"[storage]\npath = '{db}'\n"
+        '[[providers]]\nid = "ollama"\nkind = "ollama"\nbase_url = "http://127.0.0.1:9"\nrequest_timeout_s = 2\n',
+        encoding="utf-8",
+    )
+    assert entry.run(["--config", str(cfg)]) == 0
+    assert db.exists()  # real SQLite store opened under the configured path
+    assert len(no_stdio) == 1  # the server ran (stdio stubbed) and shut down cleanly
 
 
 def test_factory_crash_exits_1(no_stdio: list[str], capsys: pytest.CaptureFixture[str]) -> None:

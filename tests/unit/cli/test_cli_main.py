@@ -100,12 +100,18 @@ def test_doctor_models_error_still_reports_health() -> None:
     assert "MODEL_UNAVAILABLE" in out
 
 
-def test_doctor_real_service_placeholder_exits_1(tmp_path: Path) -> None:
-    cfg = _cfg(tmp_path, f"[storage]\npath = {json.dumps(str(tmp_path / 'db dir' / 'x.sqlite'))}\n")
-    code, out, err = run(["--config", str(cfg), "doctor"])
-    assert code == 1
-    assert "service unavailable" in err
-    assert "service could not be created" in out
+def test_doctor_real_service_with_unreachable_provider(tmp_path: Path) -> None:
+    """Builds the real service (offline: provider points at a closed local port)."""
+    db = tmp_path / "db dir" / "x.sqlite"
+    cfg = _cfg(
+        tmp_path,
+        f"[storage]\npath = {json.dumps(str(db))}\n"
+        '[[providers]]\nid = "ollama"\nkind = "ollama"\nbase_url = "http://127.0.0.1:9"\nrequest_timeout_s = 2\n',
+    )
+    code, out, _err = run(["--config", str(cfg), "doctor"])
+    assert code != 0
+    assert "ollama" in out
+    assert db.exists()
 
 
 @pytest.mark.parametrize(
@@ -313,7 +319,17 @@ def test_real_factory_prepares_data_dir(tmp_path: Path) -> None:
     import anyio
 
     db = tmp_path / "d d" / "x.sqlite"
-    cfg = AppConfig.model_validate({"storage": {"path": str(db)}})
-    with pytest.raises(NotImplementedError):
-        anyio.run(cli.real_factory, cfg)
+    cfg = AppConfig.model_validate(
+        {
+            "storage": {"path": str(db)},
+            "providers": [{"id": "ollama", "kind": "ollama", "base_url": "http://127.0.0.1:9", "request_timeout_s": 2}],
+        }
+    )
+
+    async def build_and_close() -> None:
+        svc = await cli.real_factory(cfg)
+        await svc.aclose()
+
+    anyio.run(build_and_close)
     assert db.parent.is_dir()
+    assert db.exists()
