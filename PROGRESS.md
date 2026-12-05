@@ -25,7 +25,7 @@ Status legend: ⬜ not started · 🟨 in progress · ✅ gate passed (evidence 
 | G1 per-PR tests + coverage | ⬜ | |
 | G2 Linux + Windows CI | ✅ | 2026-12-05: GitHub Actions run 47583409344 (d2066e3): ubuntu-latest 1386 passed / 17 skipped (Windows-only), windows-latest passed. |
 | G3 security | ✅ (local) | 2026-12-05: 155 security-focused tests pass (T05/T07/T08/T10/T11, e2e secrets/injection/escape/remote/untrusted), 1 legit skip (8.3 names off on F:). Static scan: no shell=True/eval/exec/pickle; one spawn site (validation runner, config argv, no shell) + taskkill; one HTTP client (providers, loopback enforced unless remote flag). ruff S clean except S101 type-narrowing asserts (none guard a security boundary). Known non-enforced item: allow_network=False for validation profiles (documented). |
-| G4 live 3070 Ti | ✅ (one model) | 2026-12-05: bench matrix 12/12 conditions success 1.0, 0 OOM, no offload; sustained 50/50 validated in 29.7 s. qwen2.5-coder:3b only. See log + docs/LIMITATIONS.md |
+| G4 live 3070 Ti | ✅ (coder 3b + 7b) | 2026-12-05: bench matrix 12/12 conditions success 1.0, 0 OOM, no offload; sustained 50/50 validated in 29.7 s. qwen2.5-coder:3b and :7b (7b: 12/12, sustained 50/50 in 79.2 s). See log + docs/LIMITATIONS.md |
 | G5 clean install / Claude Code | ✅ | 2026-12-05: fresh clone + `uv sync --locked` + pytest 1402 passed + doctor OK; registered at user scope, `claude mcp list` Connected. No workspaces configured yet (user to choose). |
 
 ## Acceptance tests T01–T15
