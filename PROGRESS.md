@@ -10,7 +10,7 @@ Status legend: ⬜ not started · 🟨 in progress · ✅ gate passed (evidence 
 | W0 contracts/scaffold/CI | main | ✅ | G0: uv sync --locked 0; ruff check 0; ruff format --check 0; mypy --strict 0 (17 files); schemas --check 0; pytest tests/contract 83 passed (after config/parser additions) | — |
 | W1 providers | feature/W1 → main | ✅ merged | Integrator rerun on main (W1+W5): ruff 0, format 0, mypy 0 (29 files), schemas 0, pytest 365 passed / 1 live deselected; providers+storage coverage 99%. Agent: providers 98%; live T15 1 passed. | none |
 | W2 context security | feature/W2 | 🟨 | | |
-| W3 scheduler/DAG | feature/W3 | 🟨 | | |
+| W3 scheduler/DAG | feature/W3 → main | ✅ merged | Integrator rerun on main (W1+W3+W5): ruff 0, format 0, mypy 0 (32 files), schemas 0, pytest 438 passed; scheduling coverage 98%; scheduler suite 3x repeat 73 passed each. | none |
 | W4 validation | feature/W4 | 🟨 | | |
 | W5 storage/telemetry | feature/W5 → main | ✅ merged | Integrator rerun on main after merge: ruff 0, format 0, mypy 0, schemas 0, pytest 192 passed, storage coverage 99% (464 stmts, 0 missed). Agent also ran a fault-injection check proving T11 can fail. | none |
 | W6 MCP/CLI | feature/W6 | 🟨 | | |
@@ -31,10 +31,10 @@ Status legend: ⬜ not started · 🟨 in progress · ✅ gate passed (evidence 
 ## Acceptance tests T01–T15
 | Test | Owner | Location | Status |
 |---|---|---|---|
-| T01 cap 2 of 4 | W3 | | ⬜ |
-| T02 cancel queued/running | W3 | | ⬜ |
-| T03 DAG ordering/blocking | W3 | | ⬜ |
-| T04 duplicate/cyclic DAG | W3 | | ⬜ |
+| T01 cap 2 of 4 | W3 | tests/unit/scheduling/test_scheduler.py::test_T01_* | ✅ |
+| T02 cancel queued/running | W3 | tests/unit/scheduling/test_scheduler.py::test_T02_* | ✅ |
+| T03 DAG ordering/blocking | W3 | tests/unit/scheduling/test_scheduler.py::test_T03_* | ✅ |
+| T04 duplicate/cyclic DAG | W3 | tests/unit/scheduling/test_scheduler.py::test_T04_* | ✅ |
 | T05 traversal/junction | W2 | | ⬜ |
 | T06 malformed JSON repair/escalate | W4/W8 | | ⬜ |
 | T07 stale hash / forbidden patch | W4 | | ⬜ |
@@ -44,7 +44,7 @@ Status legend: ⬜ not started · 🟨 in progress · ✅ gate passed (evidence 
 | T11 metrics redaction | W5 | tests/integration/storage/test_metrics_redaction.py::test_T11_* | ✅ |
 | T12 MCP subprocess | W6 | | ⬜ |
 | T13 batch output ordering | W8 | | ⬜ |
-| T14 overload retry, expiry | W3/W8 | | ⬜ |
+| T14 overload retry, expiry | W3/W8 | tests/unit/scheduling/test_scheduler.py::test_T14_* (expiry) | 🟨 expiry ✅, service retry pending |
 | T15 live Ollama Qwen 4B | W1/live | tests/integration/providers/test_live_ollama.py (-m live) | ✅ 1 sample: Ollama 0.40.21, qwen3:4b Q4_K_M, size_vram==size (gpu_fraction 1.0), ~147 tok/s single request, 2048 ctx. One sample, not a benchmark. |
 
 ## Environment
@@ -58,3 +58,5 @@ Status legend: ⬜ not started · 🟨 in progress · ✅ gate passed (evidence 
 - 2026-12-05 Wave 1: worktrees ../local_delegate-W1..W8 created from contracts-v1 (401b6ca); 8 background agents launched, one per stream.
 - 2026-12-05 Merged W5 (2d4d590). Integration notes: service must call `SqliteStore.recover_interrupted()` once at startup; `put_cache` refusals are silent (protocol has no signal); optional proposal: add `purge_cache`/`recover_interrupted` to Store protocol. pynvml not installed — GPU probe tested only against a fake module.
 - 2026-12-05 Merged W1 (fb19016). Pending contract proposals (to batch into contracts v1.1 at integration): ModelProfile.source (provisional marking), InferenceRequest.deadline_ms, InferenceResponse.thinking_tokens. Finding: qwen3 thinking tokens count against num_predict (141 output tokens for a 1-word reply) — W8 routing/budgets must account for this. Integration: call list_models() at startup so model_digest is populated (cache depends on it).
+- 2026-12-05 Merged W3 (207cec1). Proposal: ResourceEstimate.pool_base_vram_bytes (handled locally via pool_base_vram). Service tests with auto-advancing FakeClock should use deadline_timers=False, cancel_grace_s=None.
+- 2026-12-05 PAUSED (usage limit). Running agents W2, W4, W6, W7, W8 stopped; their branches keep whatever they committed. Resume: inspect each feature branch (git log contracts-v1..feature/Wn), relaunch or finish the stream, then verify + merge W2, W4, W6, W8, W7; then contracts v1.1 (pending proposals above), build_service wiring, W9, G3–G5.
