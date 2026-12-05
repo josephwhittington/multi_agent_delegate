@@ -12,7 +12,7 @@ Status legend: ⬜ not started · 🟨 in progress · ✅ gate passed (evidence 
 | W2 context security | feature/W2 | 🟨 | | |
 | W3 scheduler/DAG | feature/W3 | 🟨 | | |
 | W4 validation | feature/W4 | 🟨 | | |
-| W5 storage/telemetry | feature/W5 | 🟨 | | |
+| W5 storage/telemetry | feature/W5 → main | ✅ merged | Integrator rerun on main after merge: ruff 0, format 0, mypy 0, schemas 0, pytest 192 passed, storage coverage 99% (464 stmts, 0 missed). Agent also ran a fault-injection check proving T11 can fail. | none |
 | W6 MCP/CLI | feature/W6 | 🟨 | | |
 | W7 evaluation | feature/W7 | 🟨 | | |
 | W8 service/routing | feature/W8 | 🟨 | | |
@@ -39,9 +39,9 @@ Status legend: ⬜ not started · 🟨 in progress · ✅ gate passed (evidence 
 | T06 malformed JSON repair/escalate | W4/W8 | | ⬜ |
 | T07 stale hash / forbidden patch | W4 | | ⬜ |
 | T08 failing test + timeout kill | W4 | | ⬜ |
-| T09 cache invalidation | W5/W8 | | ⬜ |
+| T09 cache invalidation | W5/W8 | tests/integration/storage/test_cache.py::test_T09_* (store side) | 🟨 store ✅, service pending |
 | T10 remote denied | W1/W8 | | ⬜ |
-| T11 metrics redaction | W5 | | ⬜ |
+| T11 metrics redaction | W5 | tests/integration/storage/test_metrics_redaction.py::test_T11_* | ✅ |
 | T12 MCP subprocess | W6 | | ⬜ |
 | T13 batch output ordering | W8 | | ⬜ |
 | T14 overload retry, expiry | W3/W8 | | ⬜ |
@@ -56,3 +56,4 @@ Status legend: ⬜ not started · 🟨 in progress · ✅ gate passed (evidence 
 - 2026-12-05 W0: contracts, fakes, boundary test, schemas, CI written. G0 passed locally on Windows (74 contract tests).
 - 2026-12-05 W0 amendment before any worker started: added AppConfig, OutputParser protocol, DelegateService.health/aclose, ServiceFactory, service.build_service placeholder. G0 rerun: all 0, 83 contract tests.
 - 2026-12-05 Wave 1: worktrees ../local_delegate-W1..W8 created from contracts-v1 (401b6ca); 8 background agents launched, one per stream.
+- 2026-12-05 Merged W5 (2d4d590). Integration notes: service must call `SqliteStore.recover_interrupted()` once at startup; `put_cache` refusals are silent (protocol has no signal); optional proposal: add `purge_cache`/`recover_interrupted` to Store protocol. pynvml not installed — GPU probe tested only against a fake module.
