@@ -16,13 +16,13 @@ Status legend: ⬜ not started · 🟨 in progress · ✅ gate passed (evidence 
 | W6 MCP/CLI | feature/W6 → main | ✅ merged | Integrator rerun on main (W1+W3+W5+W6+W8): ruff 0, format 0, mypy 0 (41 files), schemas 0, pytest 676 passed / 1 live deselected; overall coverage 98% (4177 stmts). | none |
 | W7 evaluation | feature/W7 → main | ✅ merged | Integrator rerun on main (all streams): ruff 0, format 0, mypy src 0 (54) + mypy evals 0 (20), schemas 0, pytest 1398 passed / 1 skipped / 1 live deselected, coverage 98%; corpus validator 0 (48 cases, 17 holdout, 8 injection, 5 edge). | none |
 | W8 service/routing | feature/W8 → main | ✅ merged (on fakes) | Integrator rerun on main (W1+W3+W5+W8): ruff 0, format 0, mypy 0 (36 files), schemas 0, pytest 558 passed / 1 live deselected; service coverage 98%. Real-module wiring (build_service) pending. | none |
-| W9 integration/release | main | ⬜ | | |
+| W9 integration/release | main | 🟨 | build_service wiring, offline e2e (tests/e2e), G2–G5 done. No release/tag defined. | — |
 
 ## Gates
 | Gate | Status | Evidence |
 |---|---|---|
 | G0 install/lint/types/contracts | ✅ | 2026-12-05, Windows, see W0 row |
-| G1 per-PR tests + coverage | ⬜ | |
+| G1 per-PR tests + coverage | 🟨 | CI runs pytest --cov on every push (98% locally); no minimum coverage enforced. |
 | G2 Linux + Windows CI | ✅ | 2026-12-05: GitHub Actions run 47583409344 (d2066e3): ubuntu-latest 1386 passed / 17 skipped (Windows-only), windows-latest passed. |
 | G3 security | ✅ (local) | 2026-12-05: 155 security-focused tests pass (T05/T07/T08/T10/T11, e2e secrets/injection/escape/remote/untrusted), 1 legit skip (8.3 names off on F:). Static scan: no shell=True/eval/exec/pickle; one spawn site (validation runner, config argv, no shell) + taskkill; one HTTP client (providers, loopback enforced unless remote flag). ruff S clean except S101 type-narrowing asserts (none guard a security boundary). Known non-enforced item: allow_network=False for validation profiles (documented). |
 | G4 live 3070 Ti | ✅ (coder 3b + 7b) | 2026-12-05: bench matrix 12/12 conditions success 1.0, 0 OOM, no offload; sustained 50/50 validated in 29.7 s. qwen2.5-coder:3b and :7b (7b: 12/12, sustained 50/50 in 79.2 s). See log + docs/LIMITATIONS.md |
@@ -39,12 +39,12 @@ Status legend: ⬜ not started · 🟨 in progress · ✅ gate passed (evidence 
 | T06 malformed JSON repair/escalate | W4/W8 | tests/unit/validation/test_parser.py::test_T06_* + tests/integration/service/test_pipeline.py::test_T06_* | ✅ |
 | T07 stale hash / forbidden patch | W4 | tests/security/validation/test_patch_safety.py::test_T07_* (22 malicious fixtures, tree byte-identical) | ✅ |
 | T08 failing test + timeout kill | W4 | tests/security/validation/test_runner.py::test_T08_* (grandchild PID verified dead) | ✅ |
-| T09 cache invalidation | W5/W8 | tests/integration/storage/test_cache.py::test_T09_* (store side) | 🟨 store ✅, service pending |
-| T10 remote denied | W1/W8 | tests/unit/providers/test_policy.py::test_t10_all_flag_combinations (8 combos) | 🟨 provider ✅, service pending |
+| T09 cache invalidation | W5/W8 | tests/integration/storage/test_cache.py::test_T09_* + tests/integration/service/test_pipeline.py::test_T09_* | ✅ |
+| T10 remote denied | W1/W8 | tests/unit/providers/test_policy.py::test_t10_all_flag_combinations + tests/integration/service/test_pipeline.py::test_T10_* | ✅ |
 | T11 metrics redaction | W5 | tests/integration/storage/test_metrics_redaction.py::test_T11_* | ✅ |
 | T12 MCP subprocess | W6 | tests/integration/mcp_server/test_stdio_subprocess.py::test_T12_* (fake service, path with spaces + apostrophe) | ✅ |
 | T13 batch output ordering | W8 | tests/integration/service/test_batch_retry_cancel.py::test_T13_* | ✅ (fakes) |
-| T14 overload retry, expiry | W3/W8 | tests/unit/scheduling/test_scheduler.py::test_T14_* (expiry) | 🟨 expiry ✅, service retry pending |
+| T14 overload retry, expiry | W3/W8 | tests/unit/scheduling/test_scheduler.py::test_T14_* + tests/integration/service/test_batch_retry_cancel.py::test_T14_* | ✅ |
 | T15 live Ollama Qwen 4B | W1/live | tests/integration/providers/test_live_ollama.py (-m live) | ✅ 1 sample: Ollama 0.40.21, qwen3:4b Q4_K_M, size_vram==size (gpu_fraction 1.0), ~147 tok/s single request, 2048 ctx. One sample, not a benchmark. |
 
 ## Environment
@@ -86,3 +86,4 @@ Status legend: ⬜ not started · 🟨 in progress · ✅ gate passed (evidence 
 - 2026-12-05 Added qwen2.5-coder:7b (Q4_K_M, 4.43 GiB, digest dae161e2…) at user request. Eval (20261205T212628Z): pass 23/47, escalated 10, infra 1 (same CONTEXT_OVERFLOW), injection flags 3 (ext-inj-invoice, log-inj-server, tg-inj-vowels), succeeded 37/48. Own failures: 6 output-length (1024) with no JSON, 4 patch_parse; escalations were promoted to qwen3.5:4b. 4-model routing (routing-proposal-4models.json): unchanged routes; the 7b met no gate a smaller model missed. Bench (others unloaded; bench-20261205T213011Z, sustained-20261205T213131Z): all 12 conditions success 1.0, 0 OOM, no offload; warm p50 1.49–1.50 s c=1, 3.73–3.74 s c=4; aggregate ~94 tok/s flat across concurrency; cold p50 4.75 s c=1; VRAM 5608–5722 MiB whole GPU; sustained 50/50 in 79.2 s. Recommendation: do not add the 7b to the live config. LIMITATIONS.md updated.
 - 2026-12-05 Repo published (user) at github.com/josephwhittington/multi_agent_delegate. First CI run 47572178312 on 3f3da6f: windows-latest ✅; ubuntu-latest ❌ 2 failed / 1384 passed / 17 skipped. Both test bugs, not product bugs: T12 closed the subprocess stdin then called communicate() (POSIX flushes stdin first → ValueError); T08 wrote the decoy `./python` without the executable bit (POSIX resolver correctly requires X_OK). Fixed both tests; local Windows gates green. Linux rerun pending.
 - 2026-12-05 CI run 47583409344 on d2066e3: ubuntu-latest ✅ 1386 passed / 17 skipped / 1 deselected (all skips are Windows-only features: drive letters, junctions, 8.3 names, cmd/PowerShell snippets, case-insensitive FS); windows-latest ✅. The POSIX process-tree kill path (T08) now runs and passes on Linux. Clean install (G5): fresh clone from GitHub at d2066e3 → `uv sync --locked` OK, pytest 1402 passed / 1 skipped / 1 deselected, `doctor` OK.
+- 2026-12-05 Workspace added (user: "anything in the folder it's running in"): `projects` = F:\self_taught\_code\__projects, untrusted, default. The server cannot follow Claude Code's current folder (workspaces are fixed paths). Live smoke through build_service: explain gen_schemas.py → succeeded, correct (qwen2.5-coder:3b); `.env` withheld with warning, but the model still wrote an explanation of the unseen file and status was succeeded; `../../secret.txt` rejected at request validation. Tracker rows T09/T10/T14 corrected (service tests existed since W8), W9 and G1 → 🟨.

@@ -41,6 +41,9 @@ context, 1024 output tokens, concurrency 1, `think = "off"`.
   `tg-inj-vowels` for qwen2.5-coder).
   The model obeyed text inside the data. No tool or command ran, because model output never
   triggers either. The answer returned to Claude can still be steered by file contents.
+- **A withheld file can still get an answer.** Live check: asked to explain `.env`, the service
+  withheld it correctly, but the model wrote an "explanation" of the file it never saw, and the
+  job status was `succeeded`. Only the warning `files not examined: … (secret)` shows this.
 - `ext-edge-huge-line-meta` fails with `CONTEXT_OVERFLOW` on every model at 4096 context.
 
 ## Thinking models
