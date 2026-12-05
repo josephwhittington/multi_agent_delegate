@@ -8,14 +8,14 @@ Status legend: ⬜ not started · 🟨 in progress · ✅ gate passed (evidence 
 | Stream | Branch | Status | Acceptance evidence | Blockers |
 |---|---|---|---|---|
 | W0 contracts/scaffold/CI | main | ✅ | G0: uv sync --locked 0; ruff check 0; ruff format --check 0; mypy --strict 0 (17 files); schemas --check 0; pytest tests/contract 83 passed (after config/parser additions) | — |
-| W1 providers | feature/W1 | ⬜ | | |
-| W2 context security | feature/W2 | ⬜ | | |
-| W3 scheduler/DAG | feature/W3 | ⬜ | | |
-| W4 validation | feature/W4 | ⬜ | | |
-| W5 storage/telemetry | feature/W5 | ⬜ | | |
-| W6 MCP/CLI | feature/W6 | ⬜ | | |
-| W7 evaluation | feature/W7 | ⬜ | | |
-| W8 service/routing | feature/W8 | ⬜ | | |
+| W1 providers | feature/W1 | 🟨 | | |
+| W2 context security | feature/W2 | 🟨 | | |
+| W3 scheduler/DAG | feature/W3 | 🟨 | | |
+| W4 validation | feature/W4 | 🟨 | | |
+| W5 storage/telemetry | feature/W5 | 🟨 | | |
+| W6 MCP/CLI | feature/W6 | 🟨 | | |
+| W7 evaluation | feature/W7 | 🟨 | | |
+| W8 service/routing | feature/W8 | 🟨 | | |
 | W9 integration/release | main | ⬜ | | |
 
 ## Gates
@@ -55,3 +55,4 @@ Status legend: ⬜ not started · 🟨 in progress · ✅ gate passed (evidence 
 ## Log
 - 2026-12-05 W0: contracts, fakes, boundary test, schemas, CI written. G0 passed locally on Windows (74 contract tests).
 - 2026-12-05 W0 amendment before any worker started: added AppConfig, OutputParser protocol, DelegateService.health/aclose, ServiceFactory, service.build_service placeholder. G0 rerun: all 0, 83 contract tests.
+- 2026-12-05 Wave 1: worktrees ../local_delegate-W1..W8 created from contracts-v1 (401b6ca); 8 background agents launched, one per stream.
