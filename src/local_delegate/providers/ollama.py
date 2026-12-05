@@ -8,6 +8,7 @@ come only from server metadata, never from model names.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -122,15 +123,17 @@ class OllamaProvider(HttpProviderBase):
         if not isinstance(entries, list):
             raise bad_output(self.provider_id, "unexpected /api/tags payload")
         named = [(e, n) for e in entries if isinstance(e, dict) and (n := e.get("name") or e.get("model"))]
-        need_show = [n for e, n in named if "capabilities" not in e and n not in self._caps]
-        shown = await asyncio.gather(*(self._show_or_default(n) for n in need_show))
-        for n, caps in zip(need_show, shown, strict=True):
-            self._caps[n] = caps
+        for entry, name in named:
+            if "capabilities" in entry:  # newer Ollama reports metadata in /api/tags: always fresh
+                ctx = as_dict(entry.get("details")).get("context_length")
+                self._caps[name] = capabilities_from_metadata(entry.get("capabilities"), ctx)
+        # Older daemons: one /api/show per model not yet known. Failures fall back to conservative
+        # defaults for this listing only (not cached), so a transient error is retried next time.
+        need_show = [n for _, n in named if n not in self._caps]
+        await asyncio.gather(*(self._show_or_default(n) for n in need_show))
         profiles = []
         for entry, name in named:
             details = as_dict(entry.get("details"))
-            if "capabilities" in entry and name not in self._caps:
-                self._caps[name] = capabilities_from_metadata(entry.get("capabilities"), details.get("context_length"))
             digest = entry.get("digest")
             if isinstance(digest, str) and digest:
                 self._digests[name] = digest
@@ -143,7 +146,7 @@ class OllamaProvider(HttpProviderBase):
                     model_id=str(name),
                     digest=self._digests.get(name),
                     quantization=self._quant.get(name),
-                    capabilities=self._caps[name],
+                    capabilities=self._caps.get(name, ModelCapabilities()),
                     # Disk size of the weights file; runtime memory (KV cache, scratch) is extra.
                     estimated_weights_bytes=as_int(entry.get("size")),
                     remote=self.remote,
@@ -151,11 +154,10 @@ class OllamaProvider(HttpProviderBase):
             )
         return profiles
 
-    async def _show_or_default(self, model_id: str) -> ModelCapabilities:
-        try:
-            return await self.capabilities(model_id)
-        except DelegateError:
-            return ModelCapabilities()
+    async def _show_or_default(self, model_id: str) -> None:
+        """Populate the capability cache via ``/api/show``; swallow per-model failures."""
+        with contextlib.suppress(DelegateError):
+            await self.capabilities(model_id)
 
     async def capabilities(self, model_id: str) -> ModelCapabilities:
         cached = self._caps.get(model_id)

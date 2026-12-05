@@ -32,7 +32,8 @@ from local_delegate.contracts import (
 MIN_CHARS_PER_TOKEN = 8
 
 _CONTEXT_RE = re.compile(
-    r"context[ _-]?(length|size|window|limit)|exceeds?\b.*\bcontext|maximum context|too many tokens|prompt is too long",
+    r"context[ _-]?(length|size|window|limit)|exceeds?\b.*\bcontext|maximum context|too many tokens"
+    r"|prompt is too long|context\b.{0,20}\boverflow",
     re.IGNORECASE,
 )
 _MODEL_MISSING_RE = re.compile(r"model\b.*\bnot (found|loaded|available)|no such model|unknown model", re.IGNORECASE)
