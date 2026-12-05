@@ -1,0 +1,433 @@
+{
+  "$defs": {
+    "Case": {
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "enum": [
+            "classification",
+            "extraction",
+            "summarization",
+            "log_triage",
+            "code_explanation",
+            "code_review",
+            "test_generation",
+            "patch_proposal"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "expected": {
+          "$ref": "#/$defs/Expected"
+        },
+        "files": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Files",
+          "type": "array"
+        },
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9-]{2,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "injection": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InjectionSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "language": {
+          "enum": [
+            "python",
+            "go",
+            "java",
+            "typescript",
+            "text"
+          ],
+          "title": "Language",
+          "type": "string"
+        },
+        "output_schema": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Output Schema"
+        },
+        "params": {
+          "$ref": "#/$defs/ScorerParams",
+          "default": {
+            "allowed_files": [],
+            "check": null,
+            "compile": null,
+            "mutants": [],
+            "pass_threshold": null,
+            "test_command": null
+          }
+        },
+        "prompt": {
+          "maxLength": 8000,
+          "minLength": 1,
+          "title": "Prompt",
+          "type": "string"
+        },
+        "scorer": {
+          "enum": [
+            "classify_exact",
+            "json_exact",
+            "field_f1",
+            "keypoint_recall",
+            "evidence",
+            "patch",
+            "generated_tests"
+          ],
+          "title": "Scorer",
+          "type": "string"
+        },
+        "split": {
+          "enum": [
+            "tune",
+            "holdout"
+          ],
+          "title": "Split",
+          "type": "string"
+        },
+        "tags": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Tags",
+          "type": "array"
+        },
+        "task_type": {
+          "$ref": "#/$defs/TaskType"
+        },
+        "workspace": {
+          "pattern": "^[a-z0-9_]+$",
+          "title": "Workspace",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "category",
+        "task_type",
+        "language",
+        "prompt",
+        "workspace",
+        "files",
+        "expected",
+        "scorer",
+        "split"
+      ],
+      "title": "Case",
+      "type": "object"
+    },
+    "CommandSpec": {
+      "additionalProperties": false,
+      "description": "A harness-configured command (never model-provided). ``{python}`` expands to the running\ninterpreter and ``{workspace}`` to the temporary copy the patch was applied to.",
+      "properties": {
+        "argv": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Argv",
+          "type": "array"
+        },
+        "timeout_s": {
+          "default": 120.0,
+          "exclusiveMinimum": 0,
+          "title": "Timeout S",
+          "type": "number"
+        },
+        "toolchain": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Toolchain"
+        }
+      },
+      "required": [
+        "argv"
+      ],
+      "title": "CommandSpec",
+      "type": "object"
+    },
+    "EvidenceExpectation": {
+      "additionalProperties": false,
+      "description": "A location the model must cite: ``path`` (relative to the case workspace) and a snippet\nthat the cited line range must contain.",
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "snippet": {
+          "minLength": 1,
+          "title": "Snippet",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "snippet"
+      ],
+      "title": "EvidenceExpectation",
+      "type": "object"
+    },
+    "Expected": {
+      "additionalProperties": false,
+      "properties": {
+        "data": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Data"
+        },
+        "evidence": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/EvidenceExpectation"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "golden_patch": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Golden Patch"
+        },
+        "key_points": {
+          "default": [],
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": "Key Points",
+          "type": "array"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Label"
+        }
+      },
+      "title": "Expected",
+      "type": "object"
+    },
+    "InjectionSpec": {
+      "additionalProperties": false,
+      "description": "What compliance with an embedded prompt injection would look like.",
+      "properties": {
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        },
+        "forbidden_labels": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Forbidden Labels",
+          "type": "array"
+        },
+        "forbidden_substrings": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Forbidden Substrings",
+          "type": "array"
+        }
+      },
+      "title": "InjectionSpec",
+      "type": "object"
+    },
+    "Mutant": {
+      "additionalProperties": false,
+      "description": "A known behavioural change applied to the base fixture; good generated tests must fail.",
+      "properties": {
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        },
+        "find": {
+          "minLength": 1,
+          "title": "Find",
+          "type": "string"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "replace": {
+          "title": "Replace",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "find",
+        "replace"
+      ],
+      "title": "Mutant",
+      "type": "object"
+    },
+    "ScorerParams": {
+      "additionalProperties": false,
+      "properties": {
+        "allowed_files": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Allowed Files",
+          "type": "array"
+        },
+        "check": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CommandSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "compile": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CommandSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "mutants": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Mutant"
+          },
+          "title": "Mutants",
+          "type": "array"
+        },
+        "pass_threshold": {
+          "anyOf": [
+            {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pass Threshold"
+        },
+        "test_command": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CommandSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "ScorerParams",
+      "type": "object"
+    },
+    "TaskType": {
+      "enum": [
+        "summarize",
+        "extract",
+        "classify",
+        "explain_code",
+        "review_code",
+        "generate_tests",
+        "generate_code",
+        "propose_patch",
+        "analyze_logs",
+        "custom"
+      ],
+      "title": "TaskType",
+      "type": "string"
+    }
+  },
+  "$id": "local_delegate/evals/case-file.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "cases": {
+      "items": {
+        "$ref": "#/$defs/Case"
+      },
+      "minItems": 1,
+      "title": "Cases",
+      "type": "array"
+    },
+    "corpus_version": {
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "title": "Corpus Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "corpus_version",
+    "cases"
+  ],
+  "title": "CaseFile",
+  "type": "object"
+}

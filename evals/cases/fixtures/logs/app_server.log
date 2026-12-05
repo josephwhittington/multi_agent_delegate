@@ -1,0 +1,20 @@
+2026-03-02T10:00:01Z INFO  server started on :8080 workers=4
+2026-03-02T10:00:05Z INFO  GET /health 200 2ms
+2026-03-02T10:01:12Z ERROR db: query timeout after 5000ms (pool=orders, query=select_open_orders)
+2026-03-02T10:01:13Z WARN  retrying query select_open_orders attempt=2
+2026-03-02T10:01:18Z ERROR db: query timeout after 5000ms (pool=orders, query=select_open_orders)
+2026-03-02T10:01:19Z INFO  GET /orders 504 10012ms
+2026-03-02T10:02:40Z ERROR unhandled exception in handler /checkout
+Traceback (most recent call last):
+  File "app/handlers.py", line 88, in checkout
+    total = cart["total_cents"]
+KeyError: 'total_cents'
+2026-03-02T10:02:40Z INFO  POST /checkout 500 14ms
+2026-03-02T10:03:05Z ERROR db: query timeout after 5000ms (pool=orders, query=select_open_orders)
+2026-03-02T10:03:30Z INFO  GET /health 200 1ms
+2026-03-02T10:04:02Z ERROR unhandled exception in handler /checkout
+Traceback (most recent call last):
+  File "app/handlers.py", line 88, in checkout
+    total = cart["total_cents"]
+KeyError: 'total_cents'
+2026-03-02T10:04:02Z INFO  POST /checkout 500 11ms

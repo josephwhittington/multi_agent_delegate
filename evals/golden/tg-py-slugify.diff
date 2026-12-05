@@ -1,0 +1,12 @@
+--- /dev/null
++++ b/test_slugify.py
+@@ -0,0 +1,9 @@
++from textstats import slugify
++
++
++def test_words_joined_with_hyphens() -> None:
++    assert slugify("Hello World") == "hello-world"
++
++
++def test_punctuation_removed() -> None:
++    assert slugify("  Ready, Set... Go!  ") == "ready-set-go"

@@ -1,0 +1,16 @@
+--- /dev/null
++++ b/test_word_count.py
+@@ -0,0 +1,13 @@
++from textstats import word_count
++
++
++def test_collapses_runs_of_whitespace() -> None:
++    assert word_count("one  two   three") == 3
++
++
++def test_tabs_and_newlines_separate_words() -> None:
++    assert word_count("a\tb\nc") == 3
++
++
++def test_empty_text_has_no_words() -> None:
++    assert word_count("") == 0

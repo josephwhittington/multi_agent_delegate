@@ -1,0 +1,13 @@
+=== RUN   TestParseDuration
+=== RUN   TestParseDuration/seconds
+=== RUN   TestParseDuration/minutes
+    duration_test.go:41: ParseDuration("90m") = 1h0m0s, want 1h30m0s
+--- FAIL: TestParseDuration (0.00s)
+    --- PASS: TestParseDuration/seconds (0.00s)
+    --- FAIL: TestParseDuration/minutes (0.00s)
+=== RUN   TestFormatBytes
+--- PASS: TestFormatBytes (0.00s)
+FAIL
+FAIL	example.com/units	0.412s
+ok  	example.com/units/internal/fmtx	0.120s
+FAIL

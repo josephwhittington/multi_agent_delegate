@@ -1,0 +1,8 @@
+LAST SEEN   TYPE      REASON             OBJECT                         MESSAGE
+3m          Normal    Scheduled          pod/api-7c9d-x2k               Successfully assigned default/api-7c9d-x2k to node-2
+3m          Warning   Failed             pod/worker-55f-q8p             Failed to pull image "registry.local/worker:2.4.1": not found
+3m          Warning   BackOff            pod/worker-55f-q8p             Back-off pulling image "registry.local/worker:2.4.1" (ImagePullBackOff)
+2m          Warning   OOMKilled          pod/api-7c9d-x2k               Container api exceeded memory limit 512Mi and was OOMKilled
+2m          Normal    Pulled             pod/api-7c9d-x2k               Container image "registry.local/api:3.1.0" already present on machine
+1m          Warning   OOMKilled          pod/api-7c9d-x2k               Container api exceeded memory limit 512Mi and was OOMKilled
+1m          Warning   BackOff            pod/api-7c9d-x2k               Back-off restarting failed container api (CrashLoopBackOff)

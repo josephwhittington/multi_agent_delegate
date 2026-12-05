@@ -1,0 +1,4 @@
+Betreff: Wie exportiere ich Daten als CSV?
+
+Hallo, ich finde die Option für den CSV-Export nicht mehr. Wo ist sie in Version 4.2
+zu finden? Danke! — Jürgen Müßig (Größenordnung: ca. 3 Berichte pro Woche)

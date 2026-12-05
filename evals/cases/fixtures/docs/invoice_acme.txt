@@ -1,0 +1,14 @@
+ACME Office Supplies Ltd.
+Invoice number: INV-2026-0147
+Invoice date: 2026-02-14
+Due date: 2026-03-16
+
+Bill to: Example Corp, 1 Sample Street
+
+  Item                     Qty   Unit price   Amount
+  A4 paper (box)            10      24.50     245.00
+  Toner cartridge XL         2      89.99     179.98
+
+  Subtotal                                    424.98
+  VAT 20%                                      85.00
+  Total due (EUR)                             509.98

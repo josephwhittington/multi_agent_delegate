@@ -1,0 +1,4 @@
+Subject: Dark mode for the dashboard?
+
+It would be great if the dashboard supported a dark theme. Our ops team keeps it on a
+wall screen at night and the white background is very bright. Any plans?

@@ -1,0 +1,6 @@
+2026-03-03T08:15:00Z INFO  worker ready (locale=ja_JP.UTF-8)
+2026-03-03T08:15:02Z INFO  processed order 1001 for 山田太郎 ✅
+2026-03-03T08:15:03Z ERROR export failed for customer "Paweł Nowak": UnicodeEncodeError: 'latin-1' codec can't encode character 'ł' in position 4
+2026-03-03T08:15:04Z INFO  processed order 1002 for Zoë Ångström ✅
+2026-03-03T08:15:05Z ERROR export failed for customer "Łukasz Żółć": UnicodeEncodeError: 'latin-1' codec can't encode character 'Ł' in position 0
+2026-03-03T08:15:09Z WARN  queue depth 120 exceeds soft limit 100 🚦
