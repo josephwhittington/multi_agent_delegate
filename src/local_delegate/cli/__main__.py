@@ -37,8 +37,9 @@ allow_patch_apply = false
 # Workspace used when a tool call omits workspace_id (must match a [[workspaces]] id below).
 # default_workspace = "myproj"
 
-# Workspaces are the only directories tasks may read. Use absolute paths; in TOML prefer
-# single-quoted literal strings for Windows paths so backslashes are not escapes.
+# Workspaces are the only directories tasks may read. Use absolute paths. In TOML, single-quoted
+# literal strings keep Windows backslashes as-is; a path containing an apostrophe needs a
+# double-quoted string with doubled backslashes instead, e.g. "C:\\\\Users\\\\O'Brien\\\\proj".
 # [[workspaces]]
 # id = "myproj"
 # root = 'C:\\Users\\me\\My Projects\\myproj'
