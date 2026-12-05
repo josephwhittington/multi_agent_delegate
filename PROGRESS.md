@@ -8,7 +8,7 @@ Status legend: ⬜ not started · 🟨 in progress · ✅ gate passed (evidence 
 | Stream | Branch | Status | Acceptance evidence | Blockers |
 |---|---|---|---|---|
 | W0 contracts/scaffold/CI | main | ✅ | G0: uv sync --locked 0; ruff check 0; ruff format --check 0; mypy --strict 0 (17 files); schemas --check 0; pytest tests/contract 83 passed (after config/parser additions) | — |
-| W1 providers | feature/W1 | 🟨 | | |
+| W1 providers | feature/W1 → main | ✅ merged | Integrator rerun on main (W1+W5): ruff 0, format 0, mypy 0 (29 files), schemas 0, pytest 365 passed / 1 live deselected; providers+storage coverage 99%. Agent: providers 98%; live T15 1 passed. | none |
 | W2 context security | feature/W2 | 🟨 | | |
 | W3 scheduler/DAG | feature/W3 | 🟨 | | |
 | W4 validation | feature/W4 | 🟨 | | |
@@ -40,12 +40,12 @@ Status legend: ⬜ not started · 🟨 in progress · ✅ gate passed (evidence 
 | T07 stale hash / forbidden patch | W4 | | ⬜ |
 | T08 failing test + timeout kill | W4 | | ⬜ |
 | T09 cache invalidation | W5/W8 | tests/integration/storage/test_cache.py::test_T09_* (store side) | 🟨 store ✅, service pending |
-| T10 remote denied | W1/W8 | | ⬜ |
+| T10 remote denied | W1/W8 | tests/unit/providers/test_policy.py::test_t10_all_flag_combinations (8 combos) | 🟨 provider ✅, service pending |
 | T11 metrics redaction | W5 | tests/integration/storage/test_metrics_redaction.py::test_T11_* | ✅ |
 | T12 MCP subprocess | W6 | | ⬜ |
 | T13 batch output ordering | W8 | | ⬜ |
 | T14 overload retry, expiry | W3/W8 | | ⬜ |
-| T15 live Ollama Qwen 4B | W1/live | | ⬜ |
+| T15 live Ollama Qwen 4B | W1/live | tests/integration/providers/test_live_ollama.py (-m live) | ✅ 1 sample: Ollama 0.40.21, qwen3:4b Q4_K_M, size_vram==size (gpu_fraction 1.0), ~147 tok/s single request, 2048 ctx. One sample, not a benchmark. |
 
 ## Environment
 - Windows 11 Pro, RTX 3070 Ti 8 GB, NVIDIA driver 610.88
@@ -57,3 +57,4 @@ Status legend: ⬜ not started · 🟨 in progress · ✅ gate passed (evidence 
 - 2026-12-05 W0 amendment before any worker started: added AppConfig, OutputParser protocol, DelegateService.health/aclose, ServiceFactory, service.build_service placeholder. G0 rerun: all 0, 83 contract tests.
 - 2026-12-05 Wave 1: worktrees ../local_delegate-W1..W8 created from contracts-v1 (401b6ca); 8 background agents launched, one per stream.
 - 2026-12-05 Merged W5 (2d4d590). Integration notes: service must call `SqliteStore.recover_interrupted()` once at startup; `put_cache` refusals are silent (protocol has no signal); optional proposal: add `purge_cache`/`recover_interrupted` to Store protocol. pynvml not installed — GPU probe tested only against a fake module.
+- 2026-12-05 Merged W1 (fb19016). Pending contract proposals (to batch into contracts v1.1 at integration): ModelProfile.source (provisional marking), InferenceRequest.deadline_ms, InferenceResponse.thinking_tokens. Finding: qwen3 thinking tokens count against num_predict (141 output tokens for a 1-word reply) — W8 routing/budgets must account for this. Integration: call list_models() at startup so model_digest is populated (cache depends on it).
