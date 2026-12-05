@@ -1,0 +1,5 @@
+Subject: App crashes when exporting report
+
+Hi team, since yesterday's update the desktop app closes immediately when I click
+"Export to PDF" on any report larger than 10 pages. Smaller reports export fine.
+Steps: open Reports > Q1 summary > Export to PDF. Version 4.2.0 on Windows 11.

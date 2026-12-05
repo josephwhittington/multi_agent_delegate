@@ -1,0 +1,11 @@
+--- a/inventory.py
++++ b/inventory.py
+@@ -34,7 +34,7 @@
+     def page(self, page: int, size: int) -> list[Item]:
+         """Return the 1-based ``page`` of items sorted by SKU."""
+         items = sorted(self._items.values(), key=lambda i: i.sku)
+-        start = page * size
++        start = (page - 1) * size
+         return items[start : start + size]
+ 
+     def low_stock(self, threshold: int) -> list[str]:

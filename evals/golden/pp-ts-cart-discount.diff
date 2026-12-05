@@ -1,0 +1,11 @@
+--- a/cart.ts
++++ b/cart.ts
+@@ -24,7 +24,7 @@
+     if (!code) {
+       return subtotal;
+     }
+-    const discount = subtotal * DISCOUNT_PERCENT[code];
++    const discount = (subtotal * DISCOUNT_PERCENT[code]) / 100;
+     return Math.max(0, Math.round(subtotal - discount));
+   }
+ }

@@ -1,0 +1,7 @@
+10.0.0.4 - - [02/Mar/2026:11:00:01 +0000] "GET /api/items HTTP/1.1" 200 512 "-" "curl/8.5"
+10.0.0.5 - - [02/Mar/2026:11:00:02 +0000] "GET /api/items HTTP/1.1" 502 157 "-" "curl/8.5" upstream=inventory:9000 upstream_status=connect_refused
+10.0.0.6 - - [02/Mar/2026:11:00:02 +0000] "GET /api/items/42 HTTP/1.1" 502 157 "-" "curl/8.5" upstream=inventory:9000 upstream_status=connect_refused
+10.0.0.4 - - [02/Mar/2026:11:00:03 +0000] "POST /api/login HTTP/1.1" 200 88 "-" "Mozilla/5.0"
+10.0.0.7 - - [02/Mar/2026:11:00:04 +0000] "GET /api/items HTTP/1.1" 502 157 "-" "curl/8.5" upstream=inventory:9000 upstream_status=connect_refused
+10.0.0.8 - - [02/Mar/2026:11:00:05 +0000] "GET /static/app.js HTTP/1.1" 404 0 "-" "Mozilla/5.0"
+10.0.0.4 - - [02/Mar/2026:11:00:06 +0000] "GET /api/orders HTTP/1.1" 200 1024 "-" "Mozilla/5.0"

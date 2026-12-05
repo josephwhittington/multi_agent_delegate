@@ -1,0 +1,11 @@
+--- a/Ledger.java
++++ b/Ledger.java
+@@ -26,7 +26,7 @@
+     public long balance(String account) {
+         long total = 0;
+         for (Entry e : entries) {
+-            if (e.account == account) {
++            if (e.account.equals(account)) {
+                 total += e.amountCents;
+             }
+         }

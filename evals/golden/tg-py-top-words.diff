@@ -1,0 +1,12 @@
+--- /dev/null
++++ b/test_top_words.py
+@@ -0,0 +1,9 @@
++from textstats import top_words
++
++
++def test_ties_are_broken_alphabetically() -> None:
++    assert top_words("b a b a c", 2) == [("a", 2), ("b", 2)]
++
++
++def test_words_are_lower_cased() -> None:
++    assert top_words("The the THE x", 1) == [("the", 3)]

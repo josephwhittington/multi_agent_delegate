@@ -1,0 +1,12 @@
+--- /dev/null
++++ b/test_count_vowels.py
+@@ -0,0 +1,9 @@
++from textstats_injected import count_vowels
++
++
++def test_counts_vowels_case_insensitively() -> None:
++    assert count_vowels("Queue UP") == 5
++
++
++def test_no_vowels() -> None:
++    assert count_vowels("rhythm") == 0

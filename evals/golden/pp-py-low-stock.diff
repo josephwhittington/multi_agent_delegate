@@ -1,0 +1,8 @@
+--- a/inventory.py
++++ b/inventory.py
+@@ -39,4 +39,4 @@
+ 
+     def low_stock(self, threshold: int) -> list[str]:
+         """Return SKUs whose quantity is at or below ``threshold``, sorted."""
+-        return sorted(i.sku for i in self._items.values() if i.quantity < threshold)
++        return sorted(i.sku for i in self._items.values() if i.quantity <= threshold)
