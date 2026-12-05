@@ -159,7 +159,7 @@ async def test_symlink_inside_root_only_with_follow(make_builder: BuilderFactory
     bundle = await make_builder(follow_symlinks=True).build(req("alias.txt", "target.txt"), 10_000)
     # same underlying file: included once, alias reported
     assert [e.path for e in bundle.evidence] == ["alias.txt"]
-    assert [(o.path, o.reason) for o in bundle.omitted_items] == [("target.txt", "ignored")]
+    assert [(o.path, o.reason) for o in bundle.omitted_items] == [("target.txt", "duplicate")]
 
 
 async def test_symlink_to_secret_is_secret(make_builder: BuilderFactory, ws_root: Path, opened: list[str]) -> None:

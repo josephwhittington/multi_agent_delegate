@@ -19,8 +19,7 @@ from pathlib import Path
 import anyio
 
 from local_delegate.contracts import AppConfig, DelegateService
-
-from .config import ConfigError, load_config_with_source
+from local_delegate.contracts.config_loader import ConfigError, load_config_with_source
 
 log = logging.getLogger("local_delegate.mcp_server")
 

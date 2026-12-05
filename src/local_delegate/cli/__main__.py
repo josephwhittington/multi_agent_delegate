@@ -17,9 +17,15 @@ from typing import Any, TextIO
 import anyio
 
 from local_delegate.contracts import AppConfig, DelegateError, DelegateService
+from local_delegate.contracts.config_loader import (
+    ConfigError,
+    data_dir,
+    default_config_path,
+    load_config_with_source,
+    redacted_config,
+)
 from local_delegate.contracts.models import MetricsQuery, TaskType
 
-from .config import ConfigError, data_dir, default_config_path, load_config_with_source, redacted_config
 from .snippet import SHELLS, SnippetError, detect_shell, install_command, project_root
 
 ENV_FAKE = "LOCAL_DELEGATE_FAKE_SERVICE"

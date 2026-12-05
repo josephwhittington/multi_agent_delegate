@@ -9,6 +9,7 @@ from .config import (
     ValidationProfileSpec,
     WorkspaceSpec,
 )
+from .config_loader import ConfigError, load_config, load_config_with_source
 from .errors import DEFAULT_RETRYABLE, DelegateError, ErrorCode, ErrorInfo
 from .models import *  # noqa: F403
 from .models import SCHEMA_VERSION, SUPPORTED_SCHEMA_VERSIONS
@@ -34,6 +35,7 @@ __all__ = [
     "AppConfig",
     "CancellationToken",
     "Clock",
+    "ConfigError",
     "ContextBuilder",
     "Deadline",
     "DelegateError",
@@ -56,4 +58,6 @@ __all__ = [
     "Validator",
     "WorkerCallback",
     "WorkspaceSpec",
+    "load_config",
+    "load_config_with_source",
 ]

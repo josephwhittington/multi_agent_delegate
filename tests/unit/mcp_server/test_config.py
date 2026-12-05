@@ -4,8 +4,7 @@ from pathlib import Path
 
 import pytest
 
-import local_delegate.cli.config as cli_config
-from local_delegate.mcp_server import config as cfg
+from local_delegate.contracts import config_loader as cfg
 
 VALID = """
 default_workspace = "ws"
@@ -21,12 +20,6 @@ def _write(path: Path, text: str) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8")
     return path
-
-
-def test_cli_mirror_is_identical() -> None:
-    a = Path(cfg.__file__).read_bytes()
-    b = Path(cli_config.__file__).read_bytes()
-    assert a == b, "cli/config.py must stay a byte-identical mirror of mcp_server/config.py"
 
 
 def test_default_paths_windows() -> None:

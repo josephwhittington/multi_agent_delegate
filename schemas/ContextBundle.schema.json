@@ -55,7 +55,8 @@
             "denied",
             "ignored",
             "missing",
-            "truncated"
+            "truncated",
+            "duplicate"
           ],
           "title": "Reason",
           "type": "string"

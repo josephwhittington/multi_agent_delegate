@@ -196,7 +196,7 @@ async def test_case_alias_reported_not_silently_dropped(make_builder: BuilderFac
     write(ws_root, "README.md", "x\n")
     bundle = await make_builder().build(req("README.md", "readme.md"), 1000)
     assert len(bundle.evidence) == 1
-    assert [(o.path, o.reason) for o in bundle.omitted_items] == [("readme.md", "ignored")]
+    assert [(o.path, o.reason) for o in bundle.omitted_items] == [("readme.md", "duplicate")]
     assert "same file" in bundle.omitted_items[0].detail
 
 

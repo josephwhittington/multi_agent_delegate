@@ -516,7 +516,7 @@ class ProviderHealth(_Model):
 
 class OmittedItem(_Model):
     path: str
-    reason: Literal["budget", "binary", "oversize", "secret", "denied", "ignored", "missing", "truncated"]
+    reason: Literal["budget", "binary", "oversize", "secret", "denied", "ignored", "missing", "truncated", "duplicate"]
     detail: str = ""
 
 

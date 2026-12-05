@@ -31,7 +31,7 @@ DEFAULT_MAX_HASH_BYTES = 256 * 1024 * 1024
 #: ``.gitignore`` files larger than this are ignored.
 MAX_GITIGNORE_BYTES = 1024 * 1024
 
-OmitReason = Literal["budget", "binary", "oversize", "secret", "denied", "ignored", "missing", "truncated"]
+OmitReason = Literal["budget", "binary", "oversize", "secret", "denied", "ignored", "missing", "truncated", "duplicate"]
 
 
 @dataclass(frozen=True)
@@ -254,7 +254,7 @@ class WorkspaceContextBuilder:
                 continue
             key = (resolved.identity.dev, resolved.identity.ino)
             if resolved.identity.ino and key in seen:
-                omitted.append(OmittedItem(path=rel, reason="ignored", detail=f"same file as {seen[key]!r}"))
+                omitted.append(OmittedItem(path=rel, reason="duplicate", detail=f"same file as {seen[key]!r}"))
                 continue
             seen[key] = rel
             plans.append(resolved)

@@ -1,13 +1,11 @@
-"""Configuration discovery and loading (W6).
+"""Configuration discovery and loading (written in W6, moved to contracts in v1.1).
 
 Source order: explicit ``--config PATH`` > env ``LOCAL_DELEGATE_CONFIG`` > the per-user config
 file (``%APPDATA%\\local_delegate\\config.toml`` on Windows, ``~/.config/local_delegate/config.toml``
 elsewhere) > built-in defaults. The file is TOML whose structure mirrors ``AppConfig``.
 
-NOTE: this module is mirrored byte-for-byte at ``local_delegate/cli/config.py`` because the
-dependency rule forbids ``cli`` importing ``mcp_server`` (and vice versa). A unit test enforces
-that the copies are identical. The integrator should move it into ``contracts`` (see the W6
-contract proposal) and delete both copies.
+Lives in ``contracts`` (contracts v1.1) so both ``mcp_server`` and ``cli`` can use it without
+breaking the dependency rule. Stdlib + pydantic only.
 """
 
 from __future__ import annotations
@@ -23,7 +21,7 @@ from urllib.parse import urlsplit, urlunsplit
 
 from pydantic import ValidationError
 
-from local_delegate.contracts import AppConfig
+from .config import AppConfig
 
 ENV_CONFIG = "LOCAL_DELEGATE_CONFIG"
 APP_DIR_NAME = "local_delegate"

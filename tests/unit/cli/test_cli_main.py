@@ -10,8 +10,8 @@ from typing import Any
 import pytest
 
 from local_delegate.cli import __main__ as cli
-from local_delegate.cli.config import parse_config_text
 from local_delegate.contracts import AppConfig, DelegateError, DelegateService, ErrorCode
+from local_delegate.contracts.config_loader import parse_config_text
 from local_delegate.contracts.fakes import FakeDelegateService
 from local_delegate.contracts.models import MetricsQuery, MetricsSummary, ModelProfile, ProviderHealth
 
