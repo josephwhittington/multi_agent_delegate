@@ -1,0 +1,158 @@
+{
+  "$comment": "local_delegate schema_version 1.0",
+  "$defs": {
+    "ModelCapabilities": {
+      "additionalProperties": false,
+      "properties": {
+        "max_context_tokens": {
+          "default": 4096,
+          "title": "Max Context Tokens",
+          "type": "integer"
+        },
+        "max_output_tokens": {
+          "default": 2048,
+          "title": "Max Output Tokens",
+          "type": "integer"
+        },
+        "structured_output": {
+          "default": false,
+          "title": "Structured Output",
+          "type": "boolean"
+        },
+        "tools": {
+          "default": false,
+          "title": "Tools",
+          "type": "boolean"
+        },
+        "vision": {
+          "default": false,
+          "title": "Vision",
+          "type": "boolean"
+        }
+      },
+      "title": "ModelCapabilities",
+      "type": "object"
+    },
+    "TaskType": {
+      "enum": [
+        "summarize",
+        "extract",
+        "classify",
+        "explain_code",
+        "review_code",
+        "generate_tests",
+        "generate_code",
+        "propose_patch",
+        "analyze_logs",
+        "custom"
+      ],
+      "title": "TaskType",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Data-driven registry entry (spec \u00a75). Unknown models get conservative defaults.",
+  "properties": {
+    "allowed_tasks": {
+      "default": [
+        "analyze_logs",
+        "classify",
+        "custom",
+        "explain_code",
+        "extract",
+        "generate_code",
+        "generate_tests",
+        "propose_patch",
+        "review_code",
+        "summarize"
+      ],
+      "items": {
+        "$ref": "#/$defs/TaskType"
+      },
+      "title": "Allowed Tasks",
+      "type": "array",
+      "uniqueItems": true
+    },
+    "capabilities": {
+      "$ref": "#/$defs/ModelCapabilities"
+    },
+    "concurrency_cap": {
+      "default": 1,
+      "minimum": 1,
+      "title": "Concurrency Cap",
+      "type": "integer"
+    },
+    "digest": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Digest"
+    },
+    "estimated_kv_bytes_per_token": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Estimated Kv Bytes Per Token"
+    },
+    "estimated_weights_bytes": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Estimated Weights Bytes"
+    },
+    "model_id": {
+      "title": "Model Id",
+      "type": "string"
+    },
+    "provider_id": {
+      "title": "Provider Id",
+      "type": "string"
+    },
+    "quantization": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Quantization"
+    },
+    "rank": {
+      "default": 0,
+      "title": "Rank",
+      "type": "integer"
+    },
+    "remote": {
+      "default": false,
+      "title": "Remote",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "provider_id",
+    "model_id"
+  ],
+  "title": "ModelProfile",
+  "type": "object"
+}

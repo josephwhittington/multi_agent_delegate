@@ -1,0 +1,158 @@
+{
+  "$comment": "local_delegate schema_version 1.0",
+  "$defs": {
+    "Priority": {
+      "enum": [
+        "low",
+        "normal",
+        "high"
+      ],
+      "title": "Priority",
+      "type": "string"
+    },
+    "TaskType": {
+      "enum": [
+        "summarize",
+        "extract",
+        "classify",
+        "explain_code",
+        "review_code",
+        "generate_tests",
+        "generate_code",
+        "propose_patch",
+        "analyze_logs",
+        "custom"
+      ],
+      "title": "TaskType",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "allow_patch": {
+      "default": false,
+      "title": "Allow Patch",
+      "type": "boolean"
+    },
+    "allow_remote": {
+      "default": false,
+      "title": "Allow Remote",
+      "type": "boolean"
+    },
+    "context_tokens": {
+      "default": 4096,
+      "maximum": 262144,
+      "minimum": 256,
+      "title": "Context Tokens",
+      "type": "integer"
+    },
+    "dependency_ids": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Dependency Ids",
+      "type": "array"
+    },
+    "max_output_tokens": {
+      "default": 1024,
+      "maximum": 32768,
+      "minimum": 16,
+      "title": "Max Output Tokens",
+      "type": "integer"
+    },
+    "metadata": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Metadata",
+      "type": "object"
+    },
+    "model_hint": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Model Hint"
+    },
+    "output_schema": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Output Schema"
+    },
+    "priority": {
+      "$ref": "#/$defs/Priority",
+      "default": "normal"
+    },
+    "prompt": {
+      "maxLength": 32000,
+      "title": "Prompt",
+      "type": "string"
+    },
+    "relative_paths": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 64,
+      "title": "Relative Paths",
+      "type": "array"
+    },
+    "schema_version": {
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "task_id": {
+      "title": "Task Id",
+      "type": "string"
+    },
+    "task_type": {
+      "$ref": "#/$defs/TaskType"
+    },
+    "timeout_ms": {
+      "default": 120000,
+      "maximum": 3600000,
+      "minimum": 100,
+      "title": "Timeout Ms",
+      "type": "integer"
+    },
+    "validation_profile": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Validation Profile"
+    },
+    "workspace_id": {
+      "title": "Workspace Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "task_id",
+    "task_type",
+    "prompt",
+    "workspace_id"
+  ],
+  "title": "TaskRequest",
+  "type": "object"
+}

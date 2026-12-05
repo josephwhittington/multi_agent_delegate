@@ -1,0 +1,127 @@
+{
+  "$comment": "local_delegate schema_version 1.0",
+  "$defs": {
+    "Evidence": {
+      "additionalProperties": false,
+      "description": "A grounded citation: workspace-relative path, 1-based inclusive line range and the SHA-256\nof the file content that was read.",
+      "properties": {
+        "content_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Content Sha256",
+          "type": "string"
+        },
+        "end_line": {
+          "minimum": 1,
+          "title": "End Line",
+          "type": "integer"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "start_line": {
+          "minimum": 1,
+          "title": "Start Line",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "path",
+        "start_line",
+        "end_line",
+        "content_sha256"
+      ],
+      "title": "Evidence",
+      "type": "object"
+    },
+    "OmittedItem": {
+      "additionalProperties": false,
+      "properties": {
+        "detail": {
+          "default": "",
+          "title": "Detail",
+          "type": "string"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "reason": {
+          "enum": [
+            "budget",
+            "binary",
+            "oversize",
+            "secret",
+            "denied",
+            "ignored",
+            "missing",
+            "truncated"
+          ],
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "reason"
+      ],
+      "title": "OmittedItem",
+      "type": "object"
+    },
+    "TokenCountSource": {
+      "enum": [
+        "provider",
+        "estimated",
+        "unavailable"
+      ],
+      "title": "TokenCountSource",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "content": {
+      "title": "Content",
+      "type": "string"
+    },
+    "estimated_tokens": {
+      "minimum": 0,
+      "title": "Estimated Tokens",
+      "type": "integer"
+    },
+    "evidence": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Evidence"
+      },
+      "title": "Evidence",
+      "type": "array"
+    },
+    "file_hashes": {
+      "additionalProperties": {
+        "pattern": "^[0-9a-f]{64}$",
+        "type": "string"
+      },
+      "title": "File Hashes",
+      "type": "object"
+    },
+    "omitted_items": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/OmittedItem"
+      },
+      "title": "Omitted Items",
+      "type": "array"
+    },
+    "token_count_source": {
+      "$ref": "#/$defs/TokenCountSource",
+      "default": "estimated"
+    }
+  },
+  "required": [
+    "content",
+    "estimated_tokens"
+  ],
+  "title": "ContextBundle",
+  "type": "object"
+}

@@ -1,0 +1,144 @@
+{
+  "$comment": "local_delegate schema_version 1.0",
+  "$defs": {
+    "TokenCountSource": {
+      "enum": [
+        "provider",
+        "estimated",
+        "unavailable"
+      ],
+      "title": "TokenCountSource",
+      "type": "string"
+    },
+    "Usage": {
+      "additionalProperties": false,
+      "properties": {
+        "cached_tokens": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cached Tokens"
+        },
+        "input_tokens": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Input Tokens"
+        },
+        "output_tokens": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Output Tokens"
+        },
+        "peak_vram_bytes": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Peak Vram Bytes"
+        },
+        "token_count_source": {
+          "$ref": "#/$defs/TokenCountSource",
+          "default": "unavailable"
+        }
+      },
+      "title": "Usage",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "finish_reason": {
+      "default": "stop",
+      "enum": [
+        "stop",
+        "length",
+        "error",
+        "cancelled"
+      ],
+      "title": "Finish Reason",
+      "type": "string"
+    },
+    "generation_ms": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Generation Ms"
+    },
+    "model_digest": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Model Digest"
+    },
+    "model_id": {
+      "title": "Model Id",
+      "type": "string"
+    },
+    "prefill_ms": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Prefill Ms"
+    },
+    "text": {
+      "title": "Text",
+      "type": "string"
+    },
+    "usage": {
+      "$ref": "#/$defs/Usage"
+    }
+  },
+  "required": [
+    "text",
+    "model_id"
+  ],
+  "title": "InferenceResponse",
+  "type": "object"
+}

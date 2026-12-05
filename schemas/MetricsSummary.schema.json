@@ -1,0 +1,122 @@
+{
+  "$comment": "local_delegate schema_version 1.0",
+  "additionalProperties": false,
+  "properties": {
+    "cache_hits": {
+      "title": "Cache Hits",
+      "type": "integer"
+    },
+    "escalated": {
+      "title": "Escalated",
+      "type": "integer"
+    },
+    "estimated_claude_tokens_avoided": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Estimated Claude Tokens Avoided"
+    },
+    "failed": {
+      "title": "Failed",
+      "type": "integer"
+    },
+    "input_tokens": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Input Tokens"
+    },
+    "jobs": {
+      "title": "Jobs",
+      "type": "integer"
+    },
+    "mean_tokens_per_s": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Mean Tokens Per S"
+    },
+    "note": {
+      "default": "token savings are estimates, not billing data",
+      "title": "Note",
+      "type": "string"
+    },
+    "output_tokens": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Output Tokens"
+    },
+    "p50_total_ms": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "P50 Total Ms"
+    },
+    "p95_total_ms": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "P95 Total Ms"
+    },
+    "retries": {
+      "title": "Retries",
+      "type": "integer"
+    },
+    "succeeded": {
+      "title": "Succeeded",
+      "type": "integer"
+    },
+    "validation_failures": {
+      "title": "Validation Failures",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "jobs",
+    "succeeded",
+    "failed",
+    "escalated",
+    "validation_failures",
+    "cache_hits",
+    "retries"
+  ],
+  "title": "MetricsSummary",
+  "type": "object"
+}
