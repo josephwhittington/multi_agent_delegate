@@ -136,7 +136,7 @@ class WorkspaceContextBuilder:
             block = render(k)
             used_tokens += est.estimate(block)
             kept = lines[:k]
-            nbytes = len("\n".join(kept).encode("utf-8"))
+            nbytes = sum(len(ln.encode("utf-8")) + 1 for ln in kept)  # conservative: counts every "\n"
             used_bytes += nbytes
             ev = (
                 Evidence(path=r.rel, start_line=1, end_line=k, content_sha256=fr.sha256) if k else None
