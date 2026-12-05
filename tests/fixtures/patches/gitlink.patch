@@ -1,0 +1,7 @@
+diff --git a/vendor/lib b/vendor/lib
+new file mode 160000
+index 0000000..2222222
+--- /dev/null
++++ b/vendor/lib
+@@ -0,0 +1 @@
++Subproject commit 2222222222222222222222222222222222222222

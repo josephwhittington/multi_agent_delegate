@@ -1,0 +1,4 @@
+--- a/src/../../outside.txt
++++ b/src/../../outside.txt
+@@ -0,0 +1 @@
++escaped

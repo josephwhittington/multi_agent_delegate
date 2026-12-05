@@ -173,12 +173,12 @@ class TestT06Parse:
     @given(st.text(max_size=400))
     def test_T06_random_text_never_crashes(self, text: str) -> None:
         p = JsonOutputParser()
+        result: object
         try:
-            out = p.parse(req(), text)
+            result = p.parse(req(), text)
         except DelegateError as e:
-            assert e.code is ErrorCode.BAD_OUTPUT
-        else:
-            assert isinstance(out, SummaryOutput)
+            result = e.code
+        assert isinstance(result, SummaryOutput) or result is ErrorCode.BAD_OUTPUT
 
     @settings(max_examples=100, deadline=None)
     @given(st.text(max_size=80), st.text(max_size=80), st.text(max_size=80))
