@@ -213,6 +213,9 @@ async def test_T08_batch_files_refused(tmp_path: Path) -> None:
 def test_T08_resolution_never_uses_cwd(tmp_path: Path) -> None:
     exe_name = Path(PY).name
     (tmp_path / exe_name).write_bytes(b"fake")
+    # executable bit: POSIX resolution requires X_OK, and a runnable decoy in the cwd makes the
+    # "never searches '.'" assertions below meaningful
+    (tmp_path / exe_name).chmod(0o755)
     # bare name: only absolute PATH entries are searched, never '.' or the cwd
     assert resolve_executable(Path(PY).stem, {"PATH": "."}, tmp_path) is None
     assert resolve_executable(Path(PY).stem, {}, tmp_path) is None

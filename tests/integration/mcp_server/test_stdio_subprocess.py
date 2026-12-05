@@ -205,7 +205,8 @@ def test_T12_stdout_carries_only_jsonrpc_frames(spaced: Path, config_file: Path)
             assert msg["jsonrpc"] == "2.0"
             if "id" in msg:
                 by_id[msg["id"]] = msg
-        proc.stdin.close()
+        # communicate() closes stdin itself (EOF ends the server). Closing it first breaks on
+        # POSIX, where communicate() flushes stdin before closing it.
         rest, err_bytes = proc.communicate(timeout=30)
     finally:
         killer.cancel()
