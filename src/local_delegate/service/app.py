@@ -80,6 +80,9 @@ TRANSIENT_CODES = frozenset(
 #: Provider errors after which the next-ranked model is tried (counts as a promotion).
 PROMOTE_ON_PROVIDER_CODES = frozenset({ErrorCode.MODEL_UNAVAILABLE, ErrorCode.BAD_OUTPUT})
 MAX_ESCALATION_REASON = 600
+#: Output-token floor: thinking models (qwen3, deepseek-r1) spend output tokens on hidden reasoning,
+#: so the generation limit is never set tightly to the expected answer size.
+MIN_OUTPUT_TOKENS = 512
 UNRESOLVED_DIGEST = "unresolved"
 
 
@@ -179,6 +182,8 @@ class DelegateServiceImpl:
         self._health: dict[str, bool] = {}
         self._pending: dict[int, _JobCtx] = {}
         self._closed = False
+        self._discovered = False
+        self._discovery_lock: asyncio.Lock | None = None
         self._scheduler = scheduler_factory(self._work, self._estimate)
 
     # ------------------------------------------------------------ public API
@@ -221,6 +226,7 @@ class DelegateServiceImpl:
         return self._scheduler.status(job_id)
 
     async def list_models(self) -> Sequence[ModelProfile]:
+        await self._ensure_discovered()
         return list(self._registry.profiles())
 
     async def metrics(self, query: MetricsQuery) -> MetricsSummary:
@@ -392,11 +398,30 @@ class DelegateServiceImpl:
             run.expired = True
             raise DelegateError(ErrorCode.TIMEOUT, "deadline exceeded", retryable=False)
 
+    async def _ensure_discovered(self) -> None:
+        """Call ``list_models()`` on every provider once, before the first generate: real adapters
+        only learn model digests (needed for cache keys) during discovery. Failures are tolerated;
+        the provider then reports MODEL_UNAVAILABLE or an unknown digest (no cache)."""
+        if self._discovered:
+            return
+        if self._discovery_lock is None:
+            self._discovery_lock = asyncio.Lock()
+        async with self._discovery_lock:
+            if self._discovered:
+                return
+            for p in self._provider_list:
+                try:
+                    await p.list_models()
+                except DelegateError as e:
+                    logger.warning("model discovery failed for a provider: %s", e.code)
+            self._discovered = True
+
     async def _pipeline(self, run: _Run) -> TaskResult:
         await self._mark(run, Status.PREPARING)
         run.token.raise_if_cancelled()
         self._authorize(run.request)
         self._check_deadline(run)
+        await self._ensure_discovered()
         chain = self._chain(run.request, run)
         failure: _QualityFailure | None = None
         for i, profile in enumerate(chain):
@@ -480,11 +505,17 @@ class DelegateServiceImpl:
             }
         )
 
+    def _cacheable_key(self, key: CacheKey | None, response: InferenceResponse, run: _Run) -> CacheKey | None:
+        """Drop the key when the served model's identity differs from the one we looked up under."""
+        if key is None or key.model_digest == UNRESOLVED_DIGEST:
+            return key
+        if response.model_digest is not None and response.model_digest != key.model_digest:
+            run.warnings.append("not cached: model digest changed during the job")
+            return None
+        return key
+
     async def _cache_put(self, key: CacheKey | None, result: TaskResult, run: _Run) -> None:
         if key is None or run.token.cancelled or result.status is not Status.SUCCEEDED:
-            return
-        if result.model_digest is not None and result.model_digest != key.model_digest:
-            run.warnings.append("not cached: model digest changed during the job")
             return
         try:
             await self._store.put_cache(key, result)
@@ -544,7 +575,7 @@ class DelegateServiceImpl:
         run.provider_id, run.model_id = profile.provider_id, profile.model_id
         caps = profile.capabilities
         ctx_tokens = min(request.context_tokens, caps.max_context_tokens)
-        max_out = min(request.max_output_tokens, caps.max_output_tokens)
+        max_out = min(max(request.max_output_tokens, MIN_OUTPUT_TOKENS), caps.max_output_tokens, ctx_tokens - 1)
         empty = ContextBundle(content="", estimated_tokens=0)
         overhead = prompts.estimate_messages_tokens(prompts.render_messages(request, empty))
         reserve = prompts.REPAIR_RESERVE_TOKENS if self._config.limits.max_repairs else 0
@@ -580,6 +611,8 @@ class DelegateServiceImpl:
             self._check_deadline(run)
             await self._mark(run, Status.RUNNING)
             inf = inference(messages)
+            if not prompts.provider_fits(inf.messages, inf.max_output_tokens, inf.context_tokens):
+                raise DelegateError(ErrorCode.CONTEXT_OVERFLOW, "prompt and output budget exceed the model context")
             run.calls += 1
             try:
                 response = await self._guarded(run, partial(provider.generate, inf))
@@ -592,15 +625,20 @@ class DelegateServiceImpl:
                 raise
             run.responses.append(response)
             self._check_deadline(run)
+            truncated = response.finish_reason == "length"
             try:
+                if truncated and not response.text.strip():
+                    raise DelegateError(ErrorCode.BAD_OUTPUT, "empty output", retryable=True)
                 output: TaskOutput = self._parser.parse(request, response.text)
             except DelegateError as e:
                 if e.code is not ErrorCode.BAD_OUTPUT:
                     raise
-                run.failures.append(f"{profile.model_id}: BAD_OUTPUT ({e.safe_message[:120]})")
-                if e.retryable and repairs < self._config.limits.max_repairs:
+                detail = e.safe_message[:120] + (" (finish_reason=length: output token limit hit)" if truncated else "")
+                run.failures.append(f"{profile.model_id}: BAD_OUTPUT ({detail})")
+                # A reply cut off at the token limit is always worth one repair attempt.
+                if (e.retryable or truncated) and repairs < self._config.limits.max_repairs:
                     repairs += 1
-                    prompt = self._parser.repair_prompt(request, response.text, e.safe_message)
+                    prompt = self._parser.repair_prompt(request, response.text, detail)
                     messages = prompts.repair_messages(base_messages, response.text, prompt)
                     continue
                 return _QualityFailure(profile, ErrorCode.BAD_OUTPUT)
@@ -608,8 +646,9 @@ class DelegateServiceImpl:
             report = await self._guarded(run, partial(self._validator.validate, request, output, bundle))
             run.validations.append(report)
             if report.passed:
+                put_key = self._cacheable_key(key, response, run)
                 result = self._success(run, profile, response, output, bundle)
-                await self._cache_put(key, result, run)
+                await self._cache_put(put_key, result, run)
                 return result
             failed = [c.name for c in report.checks if not c.passed] or ["unspecified"]
             run.failures.append(f"{profile.model_id}: validation failed [{', '.join(failed)}]")

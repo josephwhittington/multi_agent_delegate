@@ -77,6 +77,17 @@ def estimate_messages_tokens(messages: tuple[ChatMessage, ...]) -> int:
     return sum(estimate_tokens(m.content) + PER_MESSAGE_OVERHEAD_TOKENS for m in messages)
 
 
+#: The Ollama adapter (W1) rejects a request before any HTTP call when
+#: ``chars/PROVIDER_CHARS_PER_TOKEN + max_output_tokens > context_tokens`` or
+#: ``max_output_tokens >= context_tokens``. Checked before every call so we fail the same way, early.
+PROVIDER_CHARS_PER_TOKEN = 8
+
+
+def provider_fits(messages: tuple[ChatMessage, ...], max_output_tokens: int, context_tokens: int) -> bool:
+    chars = sum(len(m.content) for m in messages)
+    return max_output_tokens < context_tokens and chars / PROVIDER_CHARS_PER_TOKEN + max_output_tokens <= context_tokens
+
+
 def _file_header_hashes(bundle: ContextBundle) -> str:
     if not bundle.file_hashes:
         return "none"
@@ -134,6 +145,7 @@ __all__ = [
     "estimate_tokens",
     "expected_kind",
     "neutralize",
+    "provider_fits",
     "render_messages",
     "repair_messages",
     "schema_fingerprint",
