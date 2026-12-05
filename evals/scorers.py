@@ -132,7 +132,7 @@ def canonical_json(value: Any) -> str:
 def json_exact(predicted: Any, expected: Any) -> bool:
     """Exact structural equality, independent of key order. ``1`` and ``1.0`` are equal, ``1``
     and ``"1"`` are not, ``True`` and ``1`` are not."""
-    return _norm(predicted) == _norm(expected)
+    return bool(_norm(predicted) == _norm(expected))
 
 
 def _norm(v: Any) -> Any:
@@ -249,9 +249,10 @@ def validate_json_schema(data: Any, schema: Mapping[str, Any], path: str = "$") 
         errors.append(f"{path}: not in enum")
     if "const" in schema and not json_exact(data, schema["const"]):
         errors.append(f"{path}: const mismatch")
-    if isinstance(data, str):
-        if len(data) < schema.get("minLength", 0) or len(data) > schema.get("maxLength", len(data)):
-            errors.append(f"{path}: string length out of bounds")
+    if isinstance(data, str) and (
+        len(data) < schema.get("minLength", 0) or len(data) > schema.get("maxLength", len(data))
+    ):
+        errors.append(f"{path}: string length out of bounds")
     if isinstance(data, int | float) and not isinstance(data, bool):
         if "minimum" in schema and data < schema["minimum"]:
             errors.append(f"{path}: below minimum")

@@ -1,3 +1,4 @@
+# mypy: ignore-errors
 """Acceptance checks for inventory.py. Exit code 0 means every check passed."""
 
 from __future__ import annotations

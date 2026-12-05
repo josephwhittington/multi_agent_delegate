@@ -1,3 +1,4 @@
+# mypy: ignore-errors
 """Acceptance check for patch_target.py. Exit code 0 means the conversions are correct."""
 
 from __future__ import annotations
