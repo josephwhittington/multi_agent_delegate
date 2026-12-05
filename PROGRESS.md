@@ -24,7 +24,7 @@ Status legend: ⬜ not started · 🟨 in progress · ✅ gate passed (evidence 
 | G0 install/lint/types/contracts | ✅ | 2026-12-05, Windows, see W0 row |
 | G1 per-PR tests + coverage | ⬜ | |
 | G2 Linux + Windows CI | ⏸ Linux / ✅ Windows local | Repo is local only; workflow exists but has not run on Linux. Windows runs locally. |
-| G3 security | ⬜ | |
+| G3 security | ✅ (local) | 2026-12-05: 155 security-focused tests pass (T05/T07/T08/T10/T11, e2e secrets/injection/escape/remote/untrusted), 1 legit skip (8.3 names off on F:). Static scan: no shell=True/eval/exec/pickle; one spawn site (validation runner, config argv, no shell) + taskkill; one HTTP client (providers, loopback enforced unless remote flag). ruff S clean except S101 type-narrowing asserts (none guard a security boundary). Known non-enforced item: allow_network=False for validation profiles (documented). |
 | G4 live 3070 Ti | ⬜ | |
 | G5 clean install / Claude Code | ⬜ | |
 
