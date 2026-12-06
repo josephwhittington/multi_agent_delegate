@@ -1,0 +1,2 @@
+{"type": "session.start", "data": {"sessionId": "sess-bad", "model": "gpt-5.4"}}
+{"type": "result", "data": "corrupt-payload"}

@@ -1,0 +1,24 @@
+{
+  "totalNanoAiu": 1234500000,
+  "totalPremiumRequestCost": 1.0,
+  "modelMetrics": {
+    "gpt-5.4": {
+      "inputTokens": 1000,
+      "outputTokens": 200,
+      "cacheReadTokens": 300,
+      "reasoningTokens": 50,
+      "totalTokens": 1200
+    },
+    "gpt-5-mini": {
+      "inputTokens": 500,
+      "outputTokens": 100
+    }
+  },
+  "agentMetrics": {
+    "main": {
+      "invocationCount": 2,
+      "inputTokens": 1500,
+      "outputTokens": 300
+    }
+  }
+}

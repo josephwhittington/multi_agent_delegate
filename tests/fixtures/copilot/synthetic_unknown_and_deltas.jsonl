@@ -1,0 +1,5 @@
+{"type": "session.start", "data": {"sessionId": "sess-456", "model": "claude-sonnet-4.6"}}
+{"type": "telemetry.heartbeat", "data": {"seq": 1}}
+{"type": "assistant.message", "data": {"content": "Step 1", "usage": {"inputTokens": 50, "outputTokens": 10}}}
+{"type": "usage.delta", "data": {"inputTokens": 20, "outputTokens": 5}}
+{"type": "result", "data": {"status": "completed", "usage": {"inputTokens": 200, "outputTokens": 60, "totalTokens": 260}}}

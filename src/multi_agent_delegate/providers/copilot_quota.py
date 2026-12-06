@@ -187,7 +187,7 @@ class CopilotCreditPolicy:
             if retry_after_s is not None:
                 delay = max(0.0, float(retry_after_s))
             else:
-                base = min(_MAX_BACKOFF_S, _BASE_BACKOFF_S * (2 ** self._rate_limit_strikes))
+                base = min(_MAX_BACKOFF_S, _BASE_BACKOFF_S * (2**self._rate_limit_strikes))
                 jitter = 1.0 + (2.0 * self._rng() - 1.0) * _JITTER_FRACTION
                 delay = base * jitter
             self._rate_limit_strikes += 1

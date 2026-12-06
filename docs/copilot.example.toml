@@ -1,0 +1,16 @@
+# Example Copilot worker configuration (disabled by default).
+# Copy into %APPDATA%\multi_agent_delegate\config.toml and replace <you> and <model-id>.
+
+[[providers]]
+id = "copilot"
+kind = "copilot"
+remote = true
+enabled = false
+
+[providers.copilot]
+executable = 'C:\Users\<you>\AppData\Local\GitHubCopilotCLI\copilot.exe'
+worker_profile = 'C:\Users\<you>\AppData\Local\multi_agent_delegate\copilot_profile'
+allowed_models = ["<model-id>"]
+max_concurrency = 1
+max_ai_credits_per_job = 30.0
+overage_policy_attested = "unverified"

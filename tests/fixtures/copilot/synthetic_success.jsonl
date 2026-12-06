@@ -1,0 +1,3 @@
+{"type": "session.start", "data": {"sessionId": "sess-123", "model": "gpt-5.4"}}
+{"type": "assistant.message", "data": {"content": "Fixed the bug."}}
+{"type": "result", "data": {"success": true, "response": "Fixed the bug.", "usage": {"inputTokens": 100, "outputTokens": 40, "cacheReadTokens": 25, "reasoningTokens": 10, "totalTokens": 140}}}
