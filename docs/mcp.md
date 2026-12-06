@@ -84,7 +84,7 @@ Lessons from real sessions, so the next orchestrator gets it right first time:
   so routing never falls back to a local model), and a `workspace_id` whose workspace sets `allow_remote`.
   `model_hint` picks the Gemini model (e.g. `gemini-4-hydrogen-low` or `-medium`). Set a large
   `context_tokens` (e.g. 200000), `max_output_tokens` up to 32768 and `timeout_ms` around 1800000.
-- **The worker sees only `relative_paths`.** It cannot browse the repo. List every file it must read,
+- **The worker sees only `relative_paths`, and they must be files** (a directory is rejected with INVALID_INPUT). It cannot browse the repo. List every file it must read,
   including reference implementations and saved CLI help text. Put the frozen interface it must
   implement (exact signatures) in the prompt, so parallel jobs need not read each other's files.
 - **Parallel work:** `submit_task` once per work package returns a `job_id` immediately. The AGY pool runs
@@ -93,7 +93,8 @@ Lessons from real sessions, so the next orchestrator gets it right first time:
 - **Waiting cheaply:** don't poll `job_status` in a loop (every response costs orchestrator tokens). Run `scripts/wait_jobs.py <job_id>...` in the background; it
   watches the `jobs` table in
   `%LOCALAPPDATA%\multi_agent_delegate\multi_agent_delegate.sqlite` (`job_id`, `status`, `model_id`,
-  `attempts`, `error_code`, `result_json`) and exits when a job reaches a terminal state. Then call
+  `attempts`, `error_code`, `result_json`) and exits when a job reaches a terminal state. Then run
+  `scripts/job_result.py <job_id> <out.diff>` for a compact summary and the saved diff, instead of calling
   `job_status` once.
 - **Never reconnect `/mcp` or restart the server while jobs run.** In-flight jobs die. The server also
   loads these instructions and code changes only at start.

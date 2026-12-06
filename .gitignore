@@ -13,3 +13,4 @@ coverage.xml
 dist/
 build/
 evals/reports/live/
+.agy_out/
