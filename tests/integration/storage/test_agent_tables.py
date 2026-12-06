@@ -9,6 +9,8 @@ import sys
 from contextlib import closing
 from pathlib import Path
 
+import pytest
+
 from multi_agent_delegate.contracts import JobRecord, Status, TaskType
 from multi_agent_delegate.contracts.fakes import FakeClock
 from multi_agent_delegate.contracts.models import QuotaBucket, QuotaObservation
@@ -42,7 +44,9 @@ async def test_T10_dead_holder_from_other_instance_reclaimed(make_store: StoreFa
     a = await make_store()
     lid = await a.acquire_slot("p", 1, 3600)
     assert lid is not None
-    proc = subprocess.run([sys.executable, "-c", "import os; print(os.getpid())"], capture_output=True, check=True)
+    proc = subprocess.run(  # noqa: ASYNC221 - a short-lived child whose pid is then dead
+        [sys.executable, "-c", "import os; print(os.getpid())"], capture_output=True, check=True
+    )
     dead_pid = int(proc.stdout)
     # Pretend the lease belongs to a crashed server process from an earlier run.
     with closing(sqlite3.connect(db_path, isolation_level=None)) as raw:
@@ -135,9 +139,6 @@ async def test_artifact_size_cap(make_store: StoreFactory) -> None:
     from multi_agent_delegate.contracts import DelegateError
 
     s = await make_store(artifact_max_bytes=1024)
-    try:
+    with pytest.raises(DelegateError) as ei:
         await s.put_artifact(None, "patch", "x" * 2000)
-    except DelegateError as e:
-        assert e.code.value == "BAD_OUTPUT"
-    else:  # pragma: no cover
-        raise AssertionError("expected BAD_OUTPUT")
+    assert ei.value.code.value == "BAD_OUTPUT"
