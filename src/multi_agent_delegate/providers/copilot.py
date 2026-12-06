@@ -179,7 +179,7 @@ class CopilotProvider:
         run = await self._cli(("--version",), CancellationToken())
         if run.start_error or run.exit_code != 0:
             raise DelegateError(ErrorCode.CLI_NOT_INSTALLED, f"{self.provider_id}: copilot --version failed")
-        text = run.stdout_text().strip()
+        text = (run.stdout_text().strip().splitlines() or [""])[0].strip()
         got = _version_tuple(text)
         lo, hi = _version_tuple(self._cfg.min_version), _version_tuple(self._cfg.max_version_exclusive)
         if got is None or lo is None or hi is None or not (lo <= got < hi):

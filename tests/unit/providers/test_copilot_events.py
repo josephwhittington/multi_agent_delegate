@@ -193,3 +193,34 @@ def test_classify_failure_never_echoes_tokens_or_long_stderr() -> None:
     assert len(err.safe_message) <= 500
     for prefix in ("ghp_", "gho_", "github_pat_"):
         assert prefix not in err.safe_message
+
+
+def test_live_t19_capture_parses() -> None:
+    """Real Copilot CLI 1.0.121 output captured at live gate T19 (claude-haiku-5.5, 'READY')."""
+    out = parse_events(_read_fixture("live_t19_stdout.jsonl"))
+    assert out.terminal is True
+    assert out.success is True
+    assert out.final_text == "READY"
+    assert out.model == "claude-haiku-5.5"
+    assert out.session_id
+    assert out.errors == ()
+    assert out.denied_tools == ()
+
+    usage = parse_usage_file(_read_fixture("live_t19_usage.json"))
+    assert usage.ai_credits == pytest.approx(0.32194)
+    assert usage.ai_credits_source == "provider"
+    assert usage.input_tokens == 25740
+    assert usage.output_tokens == 4
+    assert usage.cached_tokens == 0
+    assert usage.thinking_tokens == 0
+    assert usage.token_count_source == TokenCountSource.PROVIDER
+
+
+def test_result_event_exit_code_sets_success() -> None:
+    ok = parse_events('{"type": "result", "sessionId": "s", "exitCode": 0}\n')
+    bad = parse_events('{"type": "result", "sessionId": "s", "exitCode": 2}\n')
+    assert ok.success is True
+    assert bad.success is False
+    with pytest.raises(DelegateError) as ei:
+        parse_events('{"type": "result", "exitCode": "0"}\n')
+    assert ei.value.code == ErrorCode.BAD_OUTPUT

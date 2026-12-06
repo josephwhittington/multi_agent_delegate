@@ -96,3 +96,33 @@ All fields in `CopilotSpec` (`src/multi_agent_delegate/contracts/config.py:145-1
 - Live gates **T19** (read-only smoke), **T20** (patch smoke), and **T21** (1/2/4 concurrency benchmark) are **NOT YET RUN**.
 - `--max-ai-credits` is a soft cap; one response can exceed it before the next call is blocked.
 - Account-level billing and additional paid usage settings are on GitHub and cannot be verified by the CLI.
+
+## Live verification: T19 (2026-12-05, PASSED)
+
+Owner setup: dedicated worker profile `COPILOT_HOME=C:\Users\<you>\.copilot-worker`, signed in with the
+Copilot Pro account; additional paid usage disabled on GitHub (owner-confirmed).
+
+1. **Raw CLI call** with the provider's exact flags, `claude-haiku-5.5`, prompt "Return only the word
+   READY.", in an empty temp folder: exit 0, answer `READY`, **0.32 AI credits** (`totalNanoAiu`
+   321940000, 1 premium request). About 25.7k input tokens, almost all of it Copilot's own system
+   prompt written to the prompt cache, and 4 output tokens. Nothing was written to the working folder.
+   All 4 MCP servers, including the built-in GitHub one, reported `disabled`, and the model made no tool
+   requests. The captured output is the regression fixture `tests/fixtures/copilot/live_t19_*`.
+2. **Through the real MCP server** (`tests/integration/providers/test_live_copilot.py`, `-m live`):
+   `review_code` on a synthetic workspace with a `.env` secret → succeeded in 1 attempt and found the
+   divide-by-zero bug with grounded evidence; all 4 validation checks passed. Usage 26,657 in (18,123
+   cached, provider-reported) / 696 out (425 reasoning), **0.16 AI credits**, recorded in the savings
+   ledger under worker kind `copilot`. The workspace bytes were unchanged, and the secret was absent from
+   the response and the server log.
+
+What T19 settled:
+
+- **Event format:** the terminal event is a top-level `result` with `exitCode`, `sessionId` and `usage`.
+  The final text is in `assistant.message` `data.content`, and the model is in `data.model`.
+- **Usage file:** token counts are under `modelMetrics[<model>].usage`. `inputTokens` already includes
+  cache reads and writes. The parser was fixed for both.
+- **Tools:** passing `--available-tools` with no value gave a run with no tool requests and no MCP
+  servers. The stream does not list the tools that were offered, so "no tools" is observed, not proven.
+
+Still not run: T20 (live patch) and T21 (1/2/4 concurrency benchmark). Copilot stays `enabled = false`
+in the owner's config until the owner turns it on.

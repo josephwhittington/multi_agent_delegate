@@ -18,7 +18,9 @@ __all__ = [
     "parse_usage_file",
 ]
 
-# UNVERIFIED against live 1.0.121 output, revalidate at live gate T19
+# Checked against live 1.0.121 output at T19 (2026-12-05, fixture live_t19_*): terminal event
+# ``result`` (top level: exitCode, sessionId, usage), final text in ``assistant.message`` data.content,
+# model in assistant.message data.model. Other names below remain unverified fallbacks.
 _EVENT_TYPE_KEY = "type"
 _EVENT_DATA_KEY = "data"
 _INIT_EVENT_TYPES = frozenset({"session.start", "session.init", "init"})
@@ -229,6 +231,11 @@ def parse_events(stdout: str) -> CopilotRunOutcome:
                     raise DelegateError(ErrorCode.BAD_OUTPUT, "copilot: invalid terminal status", retryable=False)
                 st = payload["status"].lower()
                 success = True if st in _SUCCESS_STATUSES else (False if st in _FAILURE_STATUSES else None)
+            elif "exitCode" in payload and payload["exitCode"] is not None:
+                # Live 1.0.121 (T19): the top-level ``result`` event carries exitCode, sessionId, usage.
+                if not isinstance(payload["exitCode"], int) or isinstance(payload["exitCode"], bool):
+                    raise DelegateError(ErrorCode.BAD_OUTPUT, "copilot: invalid terminal exitCode", retryable=False)
+                success = payload["exitCode"] == 0
 
             raw_usage = payload.get(_USAGE_KEY) if _USAGE_KEY in payload else ev.get(_USAGE_KEY)
             if raw_usage is not None and not isinstance(raw_usage, dict):
@@ -328,7 +335,10 @@ def parse_usage_file(text: str) -> Usage:
     )
     for entry in entries:
         if isinstance(entry, dict):
-            _add_usage_totals(totals, entry)
+            # Live 1.0.121 (T19): token counts sit under modelMetrics[<model>].usage;
+            # inputTokens already includes cacheRead/cacheWrite tokens.
+            nested = entry.get("usage")
+            _add_usage_totals(totals, nested if isinstance(nested, dict) else entry)
 
     return _usage_from_totals(totals, nano_aiu=raw.get(_USAGE_FILE_NANO_AIU_KEY))
 
