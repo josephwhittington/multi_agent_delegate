@@ -680,7 +680,7 @@ def build_server(service: DelegateService, config: AppConfig) -> MCPServer[Any]:
         session_id: SessionArg = None,
         start_at: Annotated[str | None, Field(description="ISO-8601 or epoch seconds (scope=range).")] = None,
         end_at: Annotated[str | None, Field(description="ISO-8601 or epoch seconds, exclusive (scope=range).")] = None,
-        worker_kind: Literal["local", "agy", "gemini", "all"] = "local",
+        worker_kind: Literal["local", "agy", "copilot", "gemini", "all"] = "local",
         model: str | None = None,
         breakdown_by: Literal["provider", "model", "task_type", "day"] = "model",
         page_size: Annotated[int, Field(ge=1, le=100)] = 20,
@@ -700,6 +700,7 @@ def build_server(service: DelegateService, config: AppConfig) -> MCPServer[Any]:
             kinds: dict[str, tuple[WorkerKind, ...] | None] = {
                 "local": ("local",),
                 "agy": ("agy",),
+                "copilot": ("copilot",),
                 "gemini": ("agy", "gemini_cli"),
                 "all": None,
             }

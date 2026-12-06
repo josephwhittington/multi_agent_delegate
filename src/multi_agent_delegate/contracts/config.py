@@ -138,9 +138,64 @@ class AgySpec(_Cfg):
         return self
 
 
+#: Copilot model ids as listed by the CLI's own model picker (no inference call to list them).
+_COPILOT_MODEL_RE = r"^[a-z0-9][a-z0-9.:-]{0,79}$"
+
+
+class CopilotSpec(_Cfg):
+    """GitHub Copilot CLI worker settings (kind = "copilot"). See docs/copilot.md. No raw flags,
+    environment overrides or tokens can be configured; auth is the CLI's own stored login."""
+
+    #: Absolute path to the verified ``copilot`` executable (never resolved via PATH).
+    executable: str
+    #: Dedicated COPILOT_HOME holding the worker profile's native login (never the personal one).
+    worker_profile: str
+    #: Model ids the router may request, cheapest first; ``auto`` is refused.
+    allowed_models: tuple[str, ...] = Field(min_length=1)
+    default_model: str | None = None
+    min_version: str = "1.0.121"
+    max_version_exclusive: str = "1.1"
+    max_task_seconds: float = Field(default=600.0, gt=0, le=3600)
+    max_concurrency: int = Field(default=1, ge=1, le=4)
+    max_output_bytes: int = Field(default=4 * 1024 * 1024, ge=64 * 1024)
+    #: Native soft session cap passed as ``--max-ai-credits`` (CLI minimum is 30).
+    max_ai_credits_per_job: float = Field(default=30.0, ge=30.0)
+    #: Paid additional usage is never allowed; the literal type makes any other value invalid.
+    allow_paid_overage: Literal[False] = False
+    allow_provider_fallback: Literal[False] = False
+    #: Owner attests the GitHub account's additional paid usage is disabled ($0 budget).
+    #: Anything other than "never" blocks dispatch with BILLING_POLICY_UNVERIFIED.
+    overage_policy_attested: Literal["never", "unverified"] = "unverified"
+    overage_attested_on: str | None = None
+    quota_unknown_policy: Literal["conservative", "block"] = "conservative"
+    #: Local guard when quota cannot be observed (NOT a vendor allowance).
+    unknown_quota_job_cap: int = Field(default=10, ge=0)
+    quota_unknown_cooldown_seconds: float = Field(default=900.0, ge=0)
+
+    @model_validator(mode="after")
+    def _check(self) -> CopilotSpec:
+        import re
+        from pathlib import PurePath, PureWindowsPath
+
+        for label, path in (("executable", self.executable), ("worker_profile", self.worker_profile)):
+            if not (PureWindowsPath(path).is_absolute() or path.startswith("/")):
+                raise ValueError(f"copilot.{label} must be an absolute path")
+        name = PurePath(self.executable.replace("\\", "/")).name.lower()
+        if name not in ("copilot", "copilot.exe"):
+            raise ValueError("copilot.executable must point at the copilot binary (not a shim or wrapper)")
+        for m in self.allowed_models:
+            if m == "auto" or not re.match(_COPILOT_MODEL_RE, m):
+                raise ValueError(f"copilot model {m!r} is not an allowed model id")
+        if len(set(self.allowed_models)) != len(self.allowed_models):
+            raise ValueError("duplicate copilot model")
+        if self.default_model is not None and self.default_model not in self.allowed_models:
+            raise ValueError("copilot.default_model must be one of allowed_models")
+        return self
+
+
 class ProviderSpec(_Cfg):
     id: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
-    kind: Literal["ollama", "openai_compat", "agy"]
+    kind: Literal["ollama", "openai_compat", "agy", "copilot"]
     base_url: str = "http://127.0.0.1:11434"
     #: Must be True for any non-loopback base_url. Remote use additionally requires
     #: ``AppConfig.allow_remote`` and per-request ``allow_remote``.
@@ -157,6 +212,8 @@ class ProviderSpec(_Cfg):
     think: Literal["off", "on", "model_default"] = "off"
     #: Required for (and only valid with) kind = "agy".
     agy: AgySpec | None = None
+    #: Required for (and only valid with) kind = "copilot".
+    copilot: CopilotSpec | None = None
 
     @model_validator(mode="after")
     def _kind_fields(self) -> ProviderSpec:
@@ -167,6 +224,13 @@ class ProviderSpec(_Cfg):
                 raise ValueError("an agy provider is a cloud worker and must set remote = true")
         elif self.agy is not None:
             raise ValueError("the agy table is only valid with kind = 'agy'")
+        if self.kind == "copilot":
+            if self.copilot is None:
+                raise ValueError("kind = 'copilot' requires a [providers.copilot] table")
+            if not self.remote:
+                raise ValueError("a copilot provider is a cloud worker and must set remote = true")
+        elif self.copilot is not None:
+            raise ValueError("the copilot table is only valid with kind = 'copilot'")
         return self
 
 

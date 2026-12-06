@@ -14,6 +14,35 @@
       "additionalProperties": false,
       "description": "Provider-reported token counts. ``cached_tokens`` is a subset of ``input_tokens`` and\n``thinking_tokens`` a subset of ``output_tokens``; ``total_tokens`` is the provider's own\ntotal when it reports one. Never add subsets to their parents again.",
       "properties": {
+        "ai_credits": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ai Credits"
+        },
+        "ai_credits_source": {
+          "anyOf": [
+            {
+              "enum": [
+                "provider",
+                "estimated"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ai Credits Source"
+        },
         "cached_tokens": {
           "anyOf": [
             {

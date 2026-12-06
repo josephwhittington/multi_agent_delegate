@@ -202,7 +202,9 @@ class DelegateServiceImpl:
         self._ledger: LedgerStore | None = store if isinstance(store, LedgerStore) else None
         self._worker_kinds: dict[str, WorkerKind] = {}
         for spec in config.providers:
-            self._worker_kinds[spec.id] = "agy" if spec.kind == "agy" else ("remote_api" if spec.remote else "local")
+            self._worker_kinds[spec.id] = (
+                spec.kind if spec.kind in ("agy", "copilot") else ("remote_api" if spec.remote else "local")
+            )
         self._background: dict[str, asyncio.Task[TaskResult]] = {}
 
     # ------------------------------------------------------------ public API

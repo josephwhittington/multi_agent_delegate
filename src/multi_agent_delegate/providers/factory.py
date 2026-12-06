@@ -7,6 +7,7 @@ import httpx
 from multi_agent_delegate.contracts import AppConfig, Clock, DelegateError, ErrorCode, Provider, SlotLeaser
 
 from .agy import AgyProvider
+from .copilot import CopilotProvider
 from .ollama import OllamaProvider
 from .openai_compat import OpenAICompatProvider
 
@@ -18,6 +19,7 @@ def build_providers(
     *,
     leaser: SlotLeaser | None = None,
     _agy_argv_prefix: list[str] | None = None,
+    _copilot_argv_prefix: list[str] | None = None,
 ) -> list[Provider]:
     """One adapter per enabled ``ProviderSpec``, in config order.
 
@@ -38,6 +40,8 @@ def build_providers(
             providers.append(OpenAICompatProvider(spec, client, clock, profiles=profiles))
         elif spec.kind == "agy":
             providers.append(AgyProvider(spec, clock, leaser=leaser, _argv_prefix=_agy_argv_prefix))
+        elif spec.kind == "copilot":
+            providers.append(CopilotProvider(spec, clock, leaser=leaser, _argv_prefix=_copilot_argv_prefix))
         else:  # pragma: no cover - Literal-typed, unreachable with validated config
             raise DelegateError(ErrorCode.INVALID_INPUT, f"unknown provider kind for {spec.id!r}")
     return providers

@@ -182,6 +182,10 @@ class Usage(_Model):
     token_count_source: TokenCountSource = TokenCountSource.UNAVAILABLE
     thinking_tokens: int | None = Field(default=None, ge=0)
     total_tokens: int | None = Field(default=None, ge=0)
+    #: Native Copilot AI credits for the run (``totalNanoAiu`` / 1e9); never derived from tokens.
+    ai_credits: float | None = Field(default=None, ge=0)
+    #: None when no credit figure exists (kept null so compact MCP results stay unchanged).
+    ai_credits_source: Literal["provider", "estimated"] | None = None
 
 
 class Timing(_Model):
@@ -685,7 +689,7 @@ class MetricsSummary(_Model):
 
 # ---------------------------------------------------------------- token-savings ledger
 
-WorkerKind = Literal["local", "agy", "gemini_cli", "remote_api"]
+WorkerKind = Literal["local", "agy", "copilot", "gemini_cli", "remote_api"]
 
 
 class UsageObservation(_Model):
@@ -716,6 +720,9 @@ class UsageObservation(_Model):
     thinking_tokens: int | None = Field(default=None, ge=0)
     total_tokens: int | None = Field(default=None, ge=0)
     usage_source: TokenCountSource = TokenCountSource.UNAVAILABLE
+    #: Native AI credits (Copilot); null when the worker does not report them.
+    ai_credits: float | None = Field(default=None, ge=0)
+    ai_credits_source: Literal["provider", "estimated", "none"] = "none"
     result_bytes: int | None = Field(default=None, ge=0)
     #: Estimated size of the staged context (drives the baseline size bucket).
     context_tokens: int | None = Field(default=None, ge=0)

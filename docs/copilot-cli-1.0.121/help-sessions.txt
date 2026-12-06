@@ -1,0 +1,81 @@
+Sessions:
+
+  Every conversation is a session with an ID, saved as you work. /session id shows and copies the
+  current ID, /session info its details, and /rename names it.
+
+Starting and resuming:
+
+  copilot --name <name>       Start a new session with a name.
+  copilot --continue          Resume the most recent session, preferring one from the current
+                              branch, repository or directory and skipping any session open
+                              in another Copilot process.
+  copilot --resume [value]    Resume by session ID, ID prefix, task ID or name (exact,
+                              case-insensitive). With no value, open the session picker when
+                              there is more than one session to choose from; otherwise resume
+                              the only local session, or start a new one if there is none.
+  /resume [value]             The same inside the CLI, but with no value it always opens the
+                              picker; /continue is an alias.
+
+  In the picker, / searches names, first messages, folders and ID prefixes, enter opens, s cycles
+  the sort (relevance, last used, created, name), r refreshes, x deletes and esc cancels.
+  Relevance groups sessions by this branch, repository, git root and directory. Unnamed sessions
+  with no messages are not listed. Signed in, left/right switches between All, Local and Remote;
+  Remote lists sessions in your GitHub account, such as ones synced from another machine. Choose
+  Local to pull one's history into a new session here.
+
+What carries over on resume:
+
+  A resumed session keeps its conversation, model, agent mode and allow-all state. --model, --mode,
+  --plan, --autopilot and --allow-all still apply when given; `defaultMode` and
+  `defaultPermissionMode` only affect new sessions.
+
+Where sessions are stored:
+
+  Each local session is a directory, ~/.copilot/session-state/<session-id>/ (under $COPILOT_HOME
+  when set), with its event log (events.jsonl), metadata (workspace.yaml), plan (plan.md), the
+  database the agent's sql tool uses (session.db), checkpoints/ and files/. session-store.db indexes
+  sessions for search. These files are not encrypted; --secret-env-vars keeps variables out of
+  shells, but a value that reaches a tool result is saved in the history.
+
+The session database (session.db):
+
+  Each session has its own SQLite database file, session.db in its session folder, which the agent
+  reads and writes with its sql tool. It keeps its to-do list there, in the todos and todo_deps
+  tables, and can add tables of its own to track multi-step work. Other sessions do not see it.
+  To see what is in it or to use it, ask the agent, for example "show the pending todos" or "track
+  this work as todos"; /fleet works through the open ones.
+
+New sessions, forks and rewind:
+
+  /new starts a new session and keeps the current one running in the background; /clear closes it.
+  /fork [name] copies the current session into a new one and switches to it. /new worktree and
+  /fork worktree do the same in a new git worktree. /undo (or /rewind, or esc twice on an empty
+  prompt) restores an earlier turn: "Conversation only" or "Conversation + files". Compaction saves
+  a checkpoint; /session checkpoints [n] lists them or shows one.
+
+Sync, sharing and remote control:
+
+  When you are signed in and your account allows it, session history is synced read-only to your
+  GitHub account. Set `remoteExport` to false to stop, or pass --sync-session=off (or =on) for one
+  run. /share link makes a synced session visible to anyone who can read its repository;
+  /share link off stops that. /share file [path] and /share html [path] export the transcript
+  (default copilot-session-<id>.md or copilot-session-<id>.html), /share gist makes a secret gist,
+  and -p runs take --share and --share-gist. /remote on lets you steer the session from GitHub on
+  the web or mobile, /remote off disconnects and /remote show reports status. If remote control is
+  not enabled, an organization administrator has to allow it.
+
+Cleaning up and retention:
+
+  Sessions are kept until you delete them; nothing expires them. These commands act on local
+  sessions only, and never on the current session or one open in another process:
+    /session cleanup                      Show storage used by other sessions, grouped by age.
+    /session prune --older-than <days>    Delete older sessions; --dry-run previews and
+                                          --include-named also deletes sessions you named.
+    /session delete <id> --yes            Delete one session; without --yes it only previews.
+    /session delete-all --yes             Delete all other sessions; without --yes it only previews.
+  /session delete with no ID deletes the current session and starts a new one. For a synced
+  session it asks "Delete local only" or "Delete local and synced data".
+
+  Process logs clean up after themselves: in ~/.copilot/logs/ (or the --log-dir directory), logs
+  older than 7 days, and all but the newest 50, are deleted automatically. "Files and
+  directories" in copilot help config lists everything else kept under ~/.copilot.

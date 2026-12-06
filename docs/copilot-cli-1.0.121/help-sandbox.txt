@@ -1,0 +1,475 @@
+Command Sandboxing:
+
+  When sandboxing is enabled, shell commands run inside an OS-level sandbox with
+  restricted filesystem and network access, limiting the blast radius of a
+  command the agent runs. Built-in file edits aren't OS-sandboxed, but still
+  follow the same policy on a best-effort basis.
+
+  Command sandboxing is available to all users and is disabled by default.
+  Enable it with `/sandbox enable`, which also saves the setting for new
+  sessions. Use `/sandbox enable session` or `--sandbox` to enable it only for
+  one session.
+  Your organization's managed policy can require sandboxing.
+
+Underlying technology:
+
+  Sandboxing is powered by Microsoft Execution Containers (MXC), which provides a
+  cross-platform abstraction over each operating system's native isolation
+  primitives. Copilot CLI describes the policy it wants (which paths are
+  readable/writable, whether network is allowed, and so on) and MXC enforces it
+  using the appropriate OS backend for your platform.
+
+  To learn more about MXC, see https://github.com/microsoft/mxc
+
+Disabled vs. enabled:
+
+  Disabled (the default)  Shell commands run directly on your machine with the
+                          same access your user account has. The agent can read,
+                          write, and delete anywhere you can, reach any network
+                          your machine can, and use your credentials without
+                          restriction. No git/`gh` tokens are injected into a
+                          sandbox because there is no sandbox.
+
+  Enabled                 Shell commands are launched inside an MXC sandbox that
+                          enforces your configured policy. Access outside the
+                          allowed paths is blocked, network is constrained to
+                          what the policy permits, and git/`gh` authenticate
+                          through the masking proxy when their auth options are
+                          enabled. Commands that try to
+                          step outside the policy fail rather than affecting the
+                          rest of your system, unless you explicitly bypass the
+                          sandbox for that command. Note that the sandbox still
+                          inherits your shell environment apart from a fixed
+                          blocklist, so other credentials already present in your
+                          environment (for example `AWS_ACCESS_KEY_ID`) remain
+                          visible unless you configure them for masking.
+
+  To add your own variables to every process Copilot starts (shell commands,
+  local LSP servers, local stdio MCP servers, hooks and extensions), with or
+  without the sandbox, set `env`. See that setting for what wins when a
+  name is already set.
+
+Supported hosts:
+
+  macOS    Uses the MXC Seatbelt backend; requires macOS 15 (Sequoia) or later.
+           No separate sandbox tool needs installing. The host-support check
+           does not test the OS version.
+  Linux    Uses the MXC bubblewrap backend; requires `bwrap` 0.5.0+ on PATH.
+           Not supported on Alpine Linux or other musl-based distributions.
+           A sandbox whose policy allows network access, as the default policy
+           does, runs in a private network namespace, which requires
+           `slirp4netns`, util-linux 2.35+ (`unshare` with
+           `--map-current-user` and `--keep-caps`, plus `nsenter`),
+           iproute2 (`ip`), `sh`, `sleep`, `iptables`, `ip6tables`,
+           `iptables-restore`, `ip6tables-restore`, the `nf_conntrack` kernel
+           module, read/write access to `/dev/net/tun`, and unprivileged user and
+           network namespaces (on Ubuntu 24.04 and later, check
+           `kernel.apparmor_restrict_unprivileged_userns`; also check
+           `user.max_user_namespaces` and `user.max_net_namespaces`).
+           Unprivileged hosts normally need the `nf_tables` iptables backend.
+  Windows  Uses MXC ProcessContainer with BaseContainer. Supported versions:
+           https://aka.ms/ghcp-sandbox-os-support
+
+  A Windows build number alone does not establish sandbox capability: the
+  BaseContainer OS contract must be enabled, and the host must report the
+  capabilities your policy needs. The host-support check tests only that the
+  BaseContainer API is present, so a host with the capability turned off
+  passes the check and fails when a command starts. An `E_NOTIMPL` error
+  naming disabled OS features means the OS capability is unavailable, not
+  that a file permission was denied. Install a supported Windows update;
+  contact your administrator if the capability stays unavailable.
+
+  On macOS, if policy denies the shell's working directory, Copilot refuses
+  to start the sandboxed command before shell startup. Allow the directory or
+  choose one the policy permits.
+
+  To check host support, run `/sandbox enable session`. If the host is
+  unsupported, it refuses with the host-support reason in parentheses. If the
+  host is supported, it enables sandboxing for this session without changing
+  saved settings. Some unsupported macOS and Windows hosts pass this check;
+  see the notes above.
+
+  The host-support check probes for Seatbelt's `sandbox_init` on macOS and a
+  new-enough `bwrap` on Linux; on Windows it requires BaseContainer and a
+  compatible policy. Sandboxing is unavailable on other hosts. On Linux (other
+  than Alpine/musl), install `bwrap` if `/sandbox` reports that sandboxing isn't
+  supported. The host-support check does not require the network prerequisites
+  above, but Copilot checks most of them before starting a sandboxed command
+  that needs the network and, when a check fails, refuses it with an error that
+  lists every requirement. The probe does not test `/dev/net/tun`; if it is
+  missing or inaccessible, the command fails when `slirp4netns` starts.
+
+  On a host that can't run the sandbox, an unmanaged local session started
+  with a saved `sandbox.enabled: true` and no explicit sandbox flag
+  automatically disables sandboxing for the current session only.
+  Shell commands and sandboxed services run unsandboxed; your saved setting
+  remains unchanged.
+
+  If sandboxing is enabled by explicit `--sandbox`, or required by organization
+  policy delivered on the device through managed settings, device management
+  (MDM), or a policy helper, on a host that can't run it, every sandboxed shell
+  command, MCP/LSP server, and extension fails.
+  Copilot prints a startup warning saying so. If you started with `--sandbox`,
+  run `/sandbox disable` or restart without `--sandbox` to keep working.
+  If any managed policy requires sandboxing and sets `failIfUnavailable: true`,
+  the session is blocked instead.
+  A sandbox requirement your organization delivers through GitHub, rather than
+  through managed settings, MDM, or a policy helper, is otherwise skipped on
+  such a host, so the session runs unsandboxed.
+  It is not skipped when the policy also
+  sets `forceRemoteSettingsRefresh` and the fresh fetch fails: the
+  sandbox requirement cached from an earlier fetch stays in force and can't be
+  bypassed, so sandboxed commands fail as above.
+  For enforced organization policy, see the bypass options below.
+  To fix the host, install the required Linux tools or update Windows.
+
+  When an organization policy enforces sandboxing, a local
+  `sandbox.enabled: false` is overridden by the managed floor. If the policy
+  leaves `allowBypass` on, you can approve a per-command bypass, or run
+  `/sandbox disable` to turn sandboxing off for the rest of the current session
+  — that choice isn't saved, so a new session starts sandboxed again and
+  `/sandbox enable` restores it sooner. If the policy sets
+  `allowBypass: false`, sandboxing is mandatory and `/sandbox disable` is
+  refused; on a host that can't run the sandbox, contact your administrator,
+  who can deploy the prerequisites or scope the policy.
+
+What you can lock down:
+
+  With sandboxing enabled you (and your organization) can restrict how the agent
+  interacts with your machine along several dimensions:
+
+  Filesystem   Grant read/write only to specific paths, grant read-only access
+               to others, and deny paths outright. By default access is limited
+               to your working directory and the temp directory, plus, while
+               `allowDevToolAccess` is on, read-only PATH directories and the
+               developer-tool locations it covers (see below). Whatever that
+               setting says, Copilot also grants read-only access to the
+               current session's log and images, its own process logs, your
+               personal skill directories, and read/write access to the
+               session's files directory, and the platform's system locations
+               (on macOS, for example, `/usr/bin`, `/usr/local` and
+               `/opt/homebrew`, read-only).
+               Your home directory is not granted as a whole; anything else is
+               inaccessible unless you add it to the policy.
+
+  Network      Allow or block outbound network connections, including private-network
+               destinations, and separately control host-loopback access.
+               Host allow and block rules still apply.
+
+  Credentials  Authenticate git/`gh` and mask selected environment credentials
+               using a local proxy. Sandboxed tools receive fake values; the
+               proxy supplies real values only in approved HTTPS request headers.
+               Other environment variables and credential files are not covered
+               by masking.
+
+  Subprocesses Choose whether local (stdio) MCP servers, LSP servers, and extensions are
+               spawned inside the sandbox so they inherit the same restrictions.
+               Remote (HTTP/SSE) MCP servers are never sandboxed.
+
+  Keychain     On macOS, control whether the system keychain is reachable from
+               inside the sandbox. This option is config-file-only.
+
+  Bypass       Optionally allow (or forbid) a per-command escape hatch that lets
+               a single command opt out of the sandbox when it needs
+               unrestricted access.
+
+Run `/sandbox policy` to see which source sandboxed `gh` uses: the Git credential helper (its username is unverified), the Copilot sign-in, or configured environment variables. Copilot runs the repository's credential helper, which may contact its configured service. It never prints a token.
+
+Credential masking and the proxy:
+
+  Open `/sandbox` -> Credentials. All options on this tab use the local proxy.
+  Authenticate git and Authenticate gh use credential masking automatically
+  when enabled. Masked environment variables, below those toggles, lets you
+  configure additional environment variable names and injection hosts.
+  Enter names and hosts, never the secret values themselves.
+
+  Masking starts a local proxy in the Copilot host process. You do not need to
+  configure a Remote proxy to use it. Open Network -> Proxy and blocking for
+  Remote proxy, Host rules, and Certificate authority settings. Remote proxy is
+  an optional upstream proxy: when configured, the local proxy connects through it;
+  otherwise, it connects directly to the destination.
+
+  Before launching a sandboxed shell or a sandboxed local MCP/LSP server,
+  Copilot replaces the selected environment values with random per-launch sentinels.
+  Missing or filtered-out variables stay missing. The local proxy verifies the
+  destination's TLS certificate before substituting real credentials into HTTPS
+  request headers sent to each credential's approved hosts. The replacement
+  mapping and real values stay in the host process, not the child environment.
+  Network allow/deny rules still apply; injection hosts do not override them.
+  On Windows, Allow local network must stay enabled when using the local proxy,
+  including git/`gh` authentication or masked environment variables without a
+  remote proxy or host rules. Otherwise commands cannot reach the local listener.
+
+  Git authentication retains the original HTTPS host, port, and repository path
+  scope. Automatic GitHub CLI authentication uses the repository's account when available.
+  The Copilot login is limited to `github.com`, `api.github.com` and
+  `uploads.github.com`; a repository credential for a GitHub Enterprise Cloud
+  data residency tenant is limited to that tenant and its `api.` and
+  `uploads.` hosts. In the sandbox, an absent `GH_HOST` defaults to the
+  resolved tenant only when that repository credential is selected. Opaque
+  scripts inherit the tenant host and credential; run dotcom `gh` commands as
+  separate direct sandboxed commands with `--hostname github.com`.
+  Both keep the existing command-scoped detection: unrelated shell commands do
+  not get those automatic bindings.
+
+  A nonempty inherited `GH_TOKEN` with an explicit masking entry takes priority
+  over automatic GitHub CLI authentication and uses only its configured hosts.
+  Configured `GH_ENTERPRISE_TOKEN` and `GITHUB_ENTERPRISE_TOKEN` also survive;
+  `gh` selects which variable applies to its target host. Missing or empty
+  `GH_TOKEN` values do not override automatic authentication.
+
+  For another credential, configure its environment name and approved hosts:
+
+    {
+      "sandbox": {
+        "enabled": true,
+        "credentials": {
+          "envVars": {
+            "API_TOKEN": { "injectHosts": ["api.example.com", "*.example.net"] }
+          }
+        }
+      }
+    }
+
+  `API_TOKEN` must exist in the final child environment. Hostnames match exactly;
+  `*.example.net` matches subdomains. A bare `*`, URLs, and ports are not valid
+  injection host rules.
+
+  With `auth.gh` enabled, a retained `GITHUB_TOKEN` is also masked without an
+  entry, for `github.com`, `api.github.com` and `uploads.github.com`.
+  An explicit entry for it works independently of `auth.gh` and replaces those
+  hosts. With `auth.gh` off and no entry, sandboxed shells do not receive it,
+  and other sandboxed children receive it unmasked.
+
+  Only HTTPS request headers are substituted. Plain HTTP, URLs and request
+  bodies are not substituted. Clients that encode or sign the fake value,
+  require HTTP/2, pin certificates, or use client certificates may not work with
+  this masking path. Other copies of a secret in files or unconfigured variables,
+  host-side tools, and remote MCP authentication are outside this protection.
+
+  An approved bypass skips both masking and the local proxy. Bypassed commands
+  use their ordinary environment and may receive real credential values.
+
+Proxy certificate authority:
+
+  HTTPS interception requires clients to trust the proxy certificate authority.
+  Copilot supplies a temporary public certificate bundle to each masked child.
+  Installing the authority in your OS trust store increases compatibility;
+  without it, some tools may not work even though the bundle remains available.
+  Installation also changes trusted roots outside Copilot.
+
+  On supported platforms, interactive sessions offer installation when git/`gh`
+  auth or masked credentials need it. You can continue without installing, and
+  that choice is remembered for later sessions too. Manage it later under
+  `/sandbox` -> Network -> Proxy and blocking -> Certificate authority, or use
+  these explicit commands:
+
+    /sandbox ca create    Create the authority without trusting it.
+    /sandbox ca trust     Add the authority to OS trust.
+    /sandbox ca rotate    Replace it, preserving its installed trust state.
+    /sandbox ca remove    Remove it from OS trust; keep bundle-based use.
+
+  Outside a session, `copilot sandbox ca status|create|trust|rotate|remove`
+  does the same; `copilot sandbox ca trust --help` covers unattended setup.
+
+  macOS uses the user login Keychain and needs no administrator access, but asks
+  for your login password whenever it changes Keychain trust settings. Windows
+  must use the machine store (Local Machine Root), because a sandboxed child
+  cannot see per-user roots; Copilot elevates to write it, so Windows prompts for
+  administrator approval, and a machine root is trusted by every user on the
+  device. The automatic offer is hidden for Windows accounts that cannot
+  self-elevate; an administrator can still use the explicit CA commands. On
+  both macOS and Windows, `trust`, `remove`, and a `rotate` of an installed
+  authority each raise a system prompt. Linux uses the per-process bundle only.
+  The authority is unique to each Copilot home directory and reused across
+  launches. It is limited to the hosts that receive masked credentials and their
+  subdomains, so its key cannot impersonate an unrelated site; after adding a credential host, run
+  `/sandbox ca rotate` so OS-trust-only tools accept it too. Its private key is
+  never passed to sandboxed children. Restart running sandboxed
+  tools after rotation. Leaf certificates last one day, so long-running masked
+  MCP/LSP children also need to restart for fresh leaves.
+
+Signing in to tools:
+
+  Browser-based sign-in (login) may not work for tools run inside the sandbox:
+  the browser may not open, or the sign-in page may fail to connect back to
+  localhost. If a tool asks you to sign in, use its device-code or other
+  headless sign-in option when it has one: open the URL it prints in your
+  browser and enter the code it shows.
+
+  If sign-in fails with a permission error on the folder where the tool saves
+  its credentials, add that folder to
+  `userPolicy.filesystem.readwritePaths`. If the tool has no headless option,
+  sign in from your own terminal outside Copilot, or run /sandbox disable, sign
+  in, then run /sandbox enable. Later sandboxed runs reuse the saved
+  credentials when your policy grants read/write access to that folder: tools
+  that refresh tokens rewrite the file, so read-only access is usually not
+  enough.
+
+Enabling and disabling:
+
+  /sandbox            Show the current status. In interactive mode, opens a
+                      dialog to configure the sandbox policy.
+  /sandbox enable     Turn command sandboxing on.
+  /sandbox disable    Turn command sandboxing off.
+
+  Enabling seeds a sensible starting policy: filesystem access is limited to your
+  working directory and the temp directory, plus read-only PATH directories and
+  the developer-tool locations `allowDevToolAccess` covers, and the session,
+  log and skill locations Copilot grants on its own (see Filesystem above);
+  outbound and local network connections are allowed; git/`gh` authentication
+  uses the masking proxy; and a per-command bypass escape hatch is available.
+
+Git config and hooks:
+
+  Inside a git repository the sandbox keeps `.git/config` and `.git/hooks`
+  read-only, even though your working directory is read/write, because git
+  outside the sandbox runs programs those files name. A sandboxed shell command
+  therefore cannot write them: `git remote add` and `git config <name> <value>`
+  fail with git's own error, and `git push -u` publishes the branch but cannot
+  save its upstream, so git prints `could not write config file` after a push
+  that otherwise succeeded. When the agent's file edits hit the lock, they are
+  refused with "Git config, hooks and repository settings files are read-only in the sandbox."
+
+  The lock also covers the directory `core.hooksPath` names and the same files
+  in linked worktrees and submodules. It also covers the repository settings
+  files that exist at the repository root: `.github/copilot/settings.json`,
+  `.github/copilot/settings.local.json`, `.claude/settings.json` and
+  `.claude/settings.local.json`. Sandboxed commands can still read them and can
+  still write other files next to them; edit them in your editor. A settings
+  file that does not exist yet is not locked. A `git checkout`, `pull`, `merge`,
+  `rebase` or `reset --hard` in the sandbox that must rewrite a tracked settings
+  file can leave it stale and still exit 0; run those outside the sandbox or
+  check `git status`. No sandbox setting lifts it.
+
+  Once the repository has a linked worktree, the sandbox keeps `.git/worktrees`
+  read-only as well, apart from the worktree you are working in, so
+  `git worktree add`, `git worktree remove` and `git worktree prune` fail.
+
+  Committing, fetching, and plain `git push` or `git pull` on a branch that
+  already has an upstream work as usual, and `git push origin HEAD` pushes a
+  new branch without setting one. To set an upstream, add a remote, change git
+  config, or add or remove a worktree, run the command outside the sandbox.
+
+Configuration:
+
+  Settings are stored in `settings.json` under the `sandbox` key. Edit them there
+  or via the `/sandbox` dialog.
+
+  `enabled`: whether command sandboxing is on.
+
+  `addCurrentWorkingDirectory`: grant read/write access to the current working
+    directory; on by default when enabling.
+
+  `allowDevToolAccess`: auto-grant access to the dev-tool locations builds need;
+    on by default. Read access covers common dev-tool caches, toolchains, and
+    registry/proxy config in their default locations (for example `~/.npmrc`,
+    `~/.m2/settings.xml`), so builds resolve custom registries without your
+    exporting `CARGO_HOME`/`GOPATH`/etc. Read/write access covers shared scratch
+    caches (go-build, ccache, sccache, Gradle), Cargo's whole home (including
+    its config, credentials, and installed binaries), pnpm's whole home
+    (`PNPM_HOME` or its default location), and the Unix `gh` cache at
+    `$XDG_CACHE_HOME/gh` or `~/.cache/gh`.
+    A cache you have moved gets the same grants its default location would, and
+    no more. Move it either with an environment variable (`NUGET_PACKAGES`,
+    `GOMODCACHE`, `npm_config_cache`, `GRADLE_USER_HOME`, `CARGO_HOME`, and the
+    like) or in the tool's own config file (NuGet, npm, pnpm, Yarn, Maven, Go,
+    pip, Bundler). Both are read from your own environment and home directory,
+    never from a config file in the repository you are working in.
+
+    Grants are scoped per command: only the ecosystems the command invokes,
+    plus those implied by the build manifests sitting in your working directory
+    (`Cargo.toml`, `go.mod`, `package.json`, `pom.xml`, and the like). A
+    `make` recipe that shells out to `cargo` therefore still gets the Rust
+    caches, and a cwd with no Java manifest keeps `~/.m2` ungranted. Manifests
+    are matched by file name only. Other tool homes found through your
+    environment are granted regardless, but a cache you have moved is granted
+    only to commands that use its own ecosystem.
+
+    The trade-off: sandboxed commands can read those config files — including
+    any registry tokens they hold — and can write to caches shared with your
+    other projects. Dedicated credential stores (`~/.ssh`, `~/.gnupg`,
+    and the like) stay excluded either way. Turn this off if you'd rather grant
+    build paths explicitly through `readonlyPaths`/`readwritePaths`.
+
+    Commands that run `az` also get read/write access to Azure CLI's whole
+    configuration directory (`AZURE_CONFIG_DIR`, by default `~/.azure`),
+    including your Azure CLI sign-in credentials and extensions, so a change
+    there also affects `az` outside the sandbox. No other command gets it.
+
+  `allowBypass`: allow a single command to opt out of the sandbox when it needs
+    unrestricted access (a per-command escape hatch).
+
+  `auth.git` / `auth.gh`: authenticate sandboxed git and `gh` commands through the
+    masking proxy without giving their real credential values to the child.
+    These options do not inject credentials into an approved bypass.
+
+  `credentials.envVars`: map additional environment variable names to
+    `injectHosts` lists, as shown above. Values are replaced in the final child
+    environment; no secrets are stored in this configuration.
+
+  `sandboxMcpServers` / `sandboxLspServers`: whether local (stdio) MCP servers and
+    LSP servers are also spawned inside the sandbox. Remote (HTTP/SSE) MCP servers
+    are never sandboxed. On Windows, packaged (Microsoft Store/MSIX) apps under
+    `WindowsApps` can't run inside the sandbox yet, so an MCP server whose command
+    resolves to one (for example `python` from the Microsoft Store) fails to start;
+    set `sandboxMcpServers` to false to run MCP servers outside the sandbox (this
+    exempts every MCP server).
+
+  `sandboxExtensions`: whether extension processes run inside the sandbox.
+    Defaults to true when sandboxing is enabled, for project, user, plugin, and
+    session extensions. Set false to opt out unless managed policy requires it.
+    Sandbox policy changes restart extensions under the new restrictions.
+
+  `userPolicy.filesystem.readwritePaths` / `readonlyPaths` / `deniedPaths`: extra
+    paths to grant read/write, grant read-only, or deny.
+    Denied paths also accept globs such as `**/.env` and `*.pem`, resolved from
+    the session workspace each time a policy is built, including hidden and
+    gitignored files.
+
+  `userPolicy.filesystem.enumeratePaths` (Windows): directories, such as a
+    drive root like `C:\`, that sandboxed commands may list and query
+    attributes of without reading file contents. Use it when a tool walks up
+    from a granted path and fails on a parent it cannot list. An entry at or
+    under a granted or denied path is ignored, so it never changes that rule.
+    Windows builds without filesystem enumeration support and other platforms
+    ignore it. `/sandbox` edits it as the Enumerate permission.
+
+  `userPolicy.network.allowOutbound`: allow outbound network connections.
+
+  `userPolicy.network.allowLocalNetwork`: allow connections to host loopback.
+    On by default. This controls loopback for sandboxed commands, `web_fetch`,
+    remote MCP connections, and the local proxy.
+    Private-network destinations follow `allowOutbound` and host rules.
+    On Windows, this also controls native private-network access for sandboxed commands.
+    On macOS, this also lets commands listen on local ports. A listener bound
+    to 0.0.0.0 can be reached from your local network.
+    When outbound connections are enabled, adds localhost, 127.0.0.1, and ::1
+    to a non-empty user host allowlist in the effective policy. Blocked hosts
+    and managed host restrictions still apply.
+    On macOS, sandboxed commands can open direct TCP connections to local
+    ports, such as a build daemon or a test server they started, only while
+    outbound connections are also allowed and no host rules (`allowedHosts`
+    or `blockedHosts`) apply. Under host rules, localhost is reachable only
+    through the local proxy, as an HTTP request or a CONNECT tunnel from a
+    proxy-aware client. A client that connects to the port directly, as a
+    Gradle client does to its daemon, is refused even when localhost is in
+    `allowedHosts`. Run `/sandbox policy` to see the effective loopback
+    access.
+
+  `userPolicy.network.proxy`: optional upstream HTTP(S) proxy used by the local
+    proxy. It is not required to enable credential masking.
+
+  `userPolicy.seatbelt.keychainAccess` (macOS): allow access to the system
+    keychain from inside the sandbox. Edit this only in `settings.json`; it is
+    not exposed by `/sandbox` or `/settings`.
+
+  `userPolicy.seatbelt.extraMachLookups` (macOS): exact Mach service names,
+    such as an XPC helper, that sandboxed commands may look up. Edit this in
+    `/settings` (Security > Sandbox) or in `settings.json`; managed policy can
+    only shrink it.
+
+Learn more:
+
+  For details on cloud and local sandboxes, see
+  https://docs.github.com/en/copilot/concepts/about-cloud-and-local-sandboxes
