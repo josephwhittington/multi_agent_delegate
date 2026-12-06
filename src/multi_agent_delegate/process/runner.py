@@ -357,7 +357,9 @@ async def run_process(
     except OSError as e:
         return failed_start(type(e).__name__)
 
-    job: Any = _Job(proc.pid) if sys.platform == "win32" else None
+    job: Any = None
+    if sys.platform == "win32":  # statement form: mypy skips the branch on other platforms
+        job = _Job(proc.pid)
     out: _Tail | _Head = _Head(max_stdout_bytes) if stdout_keep == "head" else _Tail(max_stdout_bytes)
     err = _Tail(max_stderr_bytes)
     assert proc.stdout is not None

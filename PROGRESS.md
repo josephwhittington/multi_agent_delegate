@@ -66,6 +66,21 @@ Scope decided by the owner (2026-12-05): Gemini models only. P0 is built by Clau
 Not built in P0: patch proposals applied by AGY (P1; Windows has no verified containment, so AGY will return diffs for the independent validator), concurrency above 1, and benchmark corpus runs on AGY.
 
 
+### P1 plan (2026-12-05): patch proposals checked by the independent validator, concurrency 2
+
+AGY still never edits files. It returns unified diffs as text; this server checks them. Built by AGY through the MCP tools (provider="agy", allow_remote=true, session_id set) in bounded tasks; Claude reviews, tests and integrates.
+
+| Slice | What | Done when |
+|---|---|---|
+| P1-1 `patch_applies` | Pure in-memory dry run of every hunk against the current file bytes (reuses `_apply_hunks`; no copy, no process). Runs for **every** patch after `patch_base_hashes`, trusted or not; untrusted workspaces currently never learn whether a diff applies. Not repairable (escalates), same as today's `patch_apply`. | Unit tests: clean apply, context mismatch, new file, delete, rename, CRLF file; T07 malicious fixtures still rejected; original tree byte-identical. |
+| P1-2 concurrency 2 | Default `max_concurrency` stays 1. Prove the cap end to end with the fake CLI: with cap 2, two jobs overlap and a third waits (local semaphore + cross-process lease); RATE_LIMITED from one job puts the provider in cooldown for queued ones (no burst retry). | Fake-CLI tests; then a small live measurement (2 jobs in parallel, then 3 queued) recorded here before the owner's config is raised to 2. |
+| P1-3 parallel patch flow | `submit_task` several propose_patch jobs with disjoint write scopes; results checked together with `check_overlap` (`collect_disjoint_patches`). | e2e test with the fake CLI: two disjoint patches accepted, an overlapping third rejected. |
+| P1-4 T17 live | Opt-in live test: propose_patch via the real MCP server and real agy on a synthetic workspace; all `patch_*` checks including `patch_applies` pass; secrets absent; only the Gemini pool moves. | 1 passed, numbers recorded here. |
+| P1-5 docs | docs/agy.md, docs/validation.md, THREAT_MODEL (remote diffs), PROGRESS. | Gates green on Linux + Windows CI. |
+
+Out of scope: AGY applying patches, validation profiles on untrusted workspaces, concurrency above 2.
+
+
 ## Environment
 - Windows 11 Pro, RTX 3070 Ti 8 GB, NVIDIA driver 610.88
 - uv 0.13.13, CPython 3.12.16
