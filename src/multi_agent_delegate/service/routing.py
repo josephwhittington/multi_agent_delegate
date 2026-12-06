@@ -69,6 +69,9 @@ class RoutingPolicy:
     enabled_providers: frozenset[str]
     remote_providers: frozenset[str] = frozenset()
     unhealthy_providers: frozenset[str] = frozenset()
+    #: Workspaces the owner approved for remote use; ``None`` = not gated (direct construction in
+    #: unit tests only - ``build`` always sets it).
+    remote_workspaces: frozenset[str] | None = None
 
     @classmethod
     def build(
@@ -82,7 +85,8 @@ class RoutingPolicy:
             s.id for s in config.providers if s.remote
         )
         unhealthy = frozenset(pid for pid, ok in (health or {}).items() if not ok)
-        return cls(config.allow_remote, enabled, remote, unhealthy)
+        remote_ws = frozenset(w.id for w in config.workspaces if w.allow_remote)
+        return cls(config.allow_remote, enabled, remote, unhealthy, remote_ws)
 
 
 @dataclass(frozen=True)
@@ -96,6 +100,8 @@ def is_remote(profile: ModelProfile, policy: RoutingPolicy) -> bool:
 
 
 def remote_authorized(request: TaskRequest, policy: RoutingPolicy) -> bool:
+    if policy.remote_workspaces is not None and request.workspace_id not in policy.remote_workspaces:
+        return False
     return policy.allow_remote and request.allow_remote
 
 
@@ -116,6 +122,7 @@ def route(request: TaskRequest, profiles: Sequence[ModelProfile], policy: Routin
         if p.provider_id in policy.enabled_providers
         and p.provider_id not in policy.unhealthy_providers
         and request.task_type in p.allowed_tasks
+        and (request.allowed_providers is None or p.provider_id in request.allowed_providers)
     ]
     allowed_remote = remote_authorized(request, policy)
     candidates = sorted((p for p in eligible if allowed_remote or not is_remote(p, policy)), key=_sort_key)
@@ -124,14 +131,21 @@ def route(request: TaskRequest, profiles: Sequence[ModelProfile], policy: Routin
             raise DelegateError(
                 ErrorCode.ACCESS_DENIED,
                 "only remote models can serve this task and remote inference is not authorised "
-                "(requires both config allow_remote and request allow_remote)",
+                "(requires config allow_remote, request allow_remote and a workspace with allow_remote)",
             )
         raise DelegateError(
             ErrorCode.MODEL_UNAVAILABLE,
-            f"no enabled, healthy model is allowed for task type {request.task_type.value}",
+            f"no enabled, healthy model is allowed for task type {request.task_type.value}"
+            + (f" within providers {list(request.allowed_providers)}" if request.allowed_providers else ""),
             retryable=False,
         )
     warnings: list[str] = []
+    if request.preferred_provider is not None:
+        preferred = [p for p in candidates if p.provider_id == request.preferred_provider]
+        if preferred:
+            candidates = [*preferred, *(p for p in candidates if p.provider_id != request.preferred_provider)]
+        else:
+            warnings.append("preferred_provider has no eligible model for this task; ranking used")
     if request.model_hint is not None:
         hinted = [p for p in candidates if _matches_hint(p, request.model_hint)]
         if hinted:
@@ -140,6 +154,13 @@ def route(request: TaskRequest, profiles: Sequence[ModelProfile], policy: Routin
             candidates = [first, *(p for p in candidates if _sort_key(p) > _sort_key(first))]
         else:
             warnings.append("model_hint ignored: not an allowed candidate for this task")
+    # No silent cloud/local fallback: promotion stays with the primary provider whenever either
+    # side of the hop is remote.
+    primary = candidates[0]
+    if is_remote(primary, policy):
+        candidates = [p for p in candidates if p.provider_id == primary.provider_id]
+    else:
+        candidates = [p for p in candidates if not is_remote(p, policy)]
     return RouteDecision(tuple(candidates), tuple(warnings))
 
 

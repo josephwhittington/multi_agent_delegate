@@ -6,6 +6,8 @@
 
 from __future__ import annotations
 
+from multi_agent_delegate.storage.savings import resolve_scope
+
 from .app import DelegateServiceImpl, SchedulerFactory
 from .factory import build_service
 from .routing import ModelRegistry, RoutingPolicy, StaticModelRegistry, discover_registry, route
@@ -18,5 +20,6 @@ __all__ = [
     "StaticModelRegistry",
     "build_service",
     "discover_registry",
+    "resolve_scope",
     "route",
 ]

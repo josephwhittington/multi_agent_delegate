@@ -23,8 +23,8 @@ from multi_agent_delegate.contracts import DelegateError, ErrorCode, ErrorInfo
 from multi_agent_delegate.contracts.models import BatchResult, TaskResult
 
 NOTICE = (
-    "Produced by a local model. Unverified beyond the validation checks listed here. "
-    "This response enters the caller's (Claude's) context."
+    "Produced by a delegated worker model (local, or a remote worker named by provider_id). Unverified "
+    "beyond the validation checks listed here. This response enters the caller's (Claude's) context."
 )
 TRUNCATION_MARK = "...[truncated]"
 #: Shortest a free-text field is cut to before structured payloads are dropped instead.
@@ -192,10 +192,13 @@ def _omit_structured(d: dict[str, Any], max_tokens: int, warnings: list[str]) ->
         parent = _get(d, p[:-1])
         del parent[p[-1]]
         ref = {"job_id": d.get("job_id"), "artifacts": [a.get("path") for a in d.get("artifacts") or ()]}
+        if d.get("artifact_refs"):
+            ref["artifact_refs"] = list(d["artifact_refs"])
         omitted.append({"field": _name(p), "chars": size, "reference": ref})
         warnings.append(
             f"{_name(p)} ({size} chars) omitted, not truncated: it exceeds the {max_tokens}-token "
             f"response limit; retrieve it by job_id={d.get('job_id')!r} or the listed artifacts"
+            + (" (get_artifact)" if d.get("artifact_refs") else "")
         )
     if not omitted:
         del d["omitted"]
@@ -203,7 +206,16 @@ def _omit_structured(d: dict[str, Any], max_tokens: int, warnings: list[str]) ->
 
 
 #: Run metadata that may be dropped (with one warning) before falling back to status only.
-_METADATA_FIELDS = ("usage", "timing", "schema_version", "attempts", "cache_hit", "model_digest", "provider_id")
+_METADATA_FIELDS = (
+    "usage",
+    "timing",
+    "quota",
+    "schema_version",
+    "attempts",
+    "cache_hit",
+    "model_digest",
+    "provider_id",
+)
 
 
 def _drop_metadata(d: dict[str, Any], max_tokens: int, warnings: list[str]) -> dict[str, Any]:
@@ -217,7 +229,7 @@ def _drop_metadata(d: dict[str, Any], max_tokens: int, warnings: list[str]) -> d
 
 def _status_only(d: dict[str, Any], max_tokens: int, n_warnings: int) -> dict[str, Any]:
     """Last resort: identity, status and error. Guaranteed tiny except for pathological ids."""
-    keep: dict[str, Any] = {k: d[k] for k in ("status", "task_id", "job_id") if k in d}
+    keep: dict[str, Any] = {k: d[k] for k in ("status", "task_id", "job_id", "artifact_refs") if k in d}
     if "error" in d:
         err = dict(d["error"])
         msg = str(err.get("safe_message", ""))

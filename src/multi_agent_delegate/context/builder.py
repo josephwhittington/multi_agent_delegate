@@ -91,7 +91,8 @@ class WorkspaceContextBuilder:
             raise DelegateError(ErrorCode.INVALID_INPUT, "budget_tokens must be >= 0")
         ws = self._registry.get(request.workspace_id)
         omitted: list[OmittedItem] = []
-        plans = self._authorize(ws, request.relative_paths, omitted)
+        # Remote-bound requests additionally exclude agent/tool configuration surfaces.
+        plans = self._authorize(ws, request.relative_paths, omitted, remote=request.allow_remote)
 
         gitignore = self._gitignore(ws)
         est = self._estimator
@@ -227,20 +228,24 @@ class WorkspaceContextBuilder:
 
     # ------------------------------------------------------------ internals
 
-    def _classify_name(self, ws: Workspace, rel: str) -> OmittedItem | None:
+    def _classify_name(self, ws: Workspace, rel: str, remote: bool = False) -> OmittedItem | None:
         if match_patterns(ws.spec.secret_patterns, rel):
             return OmittedItem(path=rel, reason="secret", detail="matches a secret pattern; not read")
         if match_patterns(ws.spec.extra_deny_patterns, rel):
             return OmittedItem(path=rel, reason="denied", detail="matches a deny pattern; not read")
+        if remote and match_patterns(ws.spec.remote_deny_patterns, rel):
+            return OmittedItem(path=rel, reason="denied", detail="agent/tool configuration is never sent remotely")
         return None
 
-    def _authorize(self, ws: Workspace, paths: tuple[str, ...], omitted: list[OmittedItem]) -> list[ResolvedPath]:
+    def _authorize(
+        self, ws: Workspace, paths: tuple[str, ...], omitted: list[OmittedItem], *, remote: bool = False
+    ) -> list[ResolvedPath]:
         """Phase 1. Opens nothing. Raises on any policy violation."""
         norms = sorted({normalize_relative_path(p) for p in paths})
         plans: list[ResolvedPath] = []
         seen: dict[tuple[int, int], str] = {}
         for rel in norms:
-            item = self._classify_name(ws, rel)
+            item = self._classify_name(ws, rel, remote)
             if item is not None:
                 omitted.append(item)
                 continue
@@ -248,7 +253,7 @@ class WorkspaceContextBuilder:
             if resolved is None:
                 omitted.append(OmittedItem(path=rel, reason="missing"))
                 continue
-            item = self._classify_name(ws, resolved.canonical_rel)
+            item = self._classify_name(ws, resolved.canonical_rel, remote)
             if item is not None:
                 omitted.append(item.model_copy(update={"path": rel}))
                 continue

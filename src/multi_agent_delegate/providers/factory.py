@@ -17,6 +17,7 @@ def build_providers(
     clock: Clock | None = None,
     *,
     leaser: SlotLeaser | None = None,
+    _agy_argv_prefix: list[str] | None = None,
 ) -> list[Provider]:
     """One adapter per enabled ``ProviderSpec``, in config order.
 
@@ -24,6 +25,7 @@ def build_providers(
     ``aclose()``); a supplied client is shared and stays owned by the caller. Raises
     ACCESS_DENIED for a non-loopback ``base_url`` without ``remote=true``. ``leaser`` gives
     subscription-backed agent workers (AGY) cross-process slots and persisted quota state.
+    ``_agy_argv_prefix`` is a test seam (a fake CLI); configuration cannot reach it.
     """
     providers: list[Provider] = []
     for spec in config.providers:
@@ -35,7 +37,7 @@ def build_providers(
             profiles = [m for m in config.models if m.provider_id == spec.id]
             providers.append(OpenAICompatProvider(spec, client, clock, profiles=profiles))
         elif spec.kind == "agy":
-            providers.append(AgyProvider(spec, clock, leaser=leaser))
+            providers.append(AgyProvider(spec, clock, leaser=leaser, _argv_prefix=_agy_argv_prefix))
         else:  # pragma: no cover - Literal-typed, unreachable with validated config
             raise DelegateError(ErrorCode.INVALID_INPUT, f"unknown provider kind for {spec.id!r}")
     return providers

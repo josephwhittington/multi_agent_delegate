@@ -93,7 +93,7 @@ async def test_T12_stdio_initialize_list_call(spaced: Path, config_file: Path) -
             assert {t.name for t in tools} == set(TOOL_NAMES)
             for t in tools:
                 assert t.input_schema["type"] == "object"
-                assert "LOCAL model" in (t.description or "")
+                assert "LOCAL by default" in (t.description or "")
 
             res = await session.call_tool(
                 "delegate_task",
@@ -216,7 +216,7 @@ def test_T12_stdout_carries_only_jsonrpc_frames(spaced: Path, config_file: Path)
             assert json.loads(ln)["jsonrpc"] == "2.0"
     stdout = b"".join(raw_lines) + rest
     assert b"NOISE" not in stdout
-    assert len(by_id[2]["result"]["tools"]) == 12
+    assert len(by_id[2]["result"]["tools"]) == len(TOOL_NAMES)
     ok = by_id[3]["result"]
     assert not ok.get("isError")
     assert json.loads(ok["content"][0]["text"])["status"] == "succeeded"

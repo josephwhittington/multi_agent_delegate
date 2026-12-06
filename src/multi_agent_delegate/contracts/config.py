@@ -38,6 +38,30 @@ DEFAULT_SECRET_PATTERNS: tuple[str, ...] = (
 )
 
 
+DEFAULT_REMOTE_DENY_PATTERNS: tuple[str, ...] = (
+    ".agents/**",
+    ".agent/**",
+    ".gemini/**",
+    ".claude/**",
+    ".cursor/**",
+    ".vscode/**",
+    ".idea/**",
+    ".github/**",
+    "GEMINI.md",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "**/GEMINI.md",
+    "**/AGENTS.md",
+    "**/CLAUDE.md",
+    ".mcp.json",
+    "**/mcp_config.json",
+    "**/.mcp.json",
+    "*.code-workspace",
+    "hooks.json",
+    "**/hooks.json",
+)
+
+
 class WorkspaceSpec(_Cfg):
     id: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$")
     #: Absolute path to the workspace root. Canonicalised by the context layer.
@@ -51,6 +75,9 @@ class WorkspaceSpec(_Cfg):
     respect_gitignore: bool = True
     max_file_bytes: int = Field(default=256 * 1024, ge=1)
     max_total_bytes: int = Field(default=2 * 1024 * 1024, ge=1)
+    #: Never staged for remote-bound requests: agent instructions, MCP/tool configuration and other
+    #: discovery surfaces that could steer or extend a remote agent.
+    remote_deny_patterns: tuple[str, ...] = DEFAULT_REMOTE_DENY_PATTERNS
     #: The owner approves sending this workspace's (filtered) file content to remote providers.
     #: Remote use additionally needs the provider ``remote`` flag, ``AppConfig.allow_remote`` and
     #: the per-request ``allow_remote``. Default: never.

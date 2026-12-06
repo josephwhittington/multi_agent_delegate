@@ -63,7 +63,7 @@ def test_small_result_is_unchanged_with_notice() -> None:
     d = _parse(fmt.format_result(_result(), 2000), 2000)
     assert d["status"] == "succeeded"
     assert d["output"] == {"kind": "text", "text": "ok"}
-    assert "local model" in d["notice"].lower()
+    assert "worker model" in d["notice"].lower()
     assert "warnings" not in d
     assert "omitted" not in d
 

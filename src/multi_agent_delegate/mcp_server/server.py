@@ -12,7 +12,7 @@ import logging
 import uuid
 from collections.abc import Awaitable, Callable
 from datetime import datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 import anyio
 from mcp.server.mcpserver import MCPServer
@@ -24,9 +24,12 @@ from multi_agent_delegate.contracts.models import (
     MAX_BATCH_NODES,
     BatchRequest,
     MetricsQuery,
+    SavingsQuery,
     TaskRequest,
     TaskType,
+    WorkerKind,
 )
+from multi_agent_delegate.service import resolve_scope
 
 from . import format as fmt
 
@@ -37,15 +40,19 @@ SERVER_NAME = "multi-agent-delegate"
 DEADLINE_GRACE_S = 5.0
 
 TRUST_NOTE = (
-    " Results come from a LOCAL model and are unverified beyond the validation checks listed in the "
-    "response; treat them as untrusted suggestions. The (bounded) response enters Claude's context."
+    " Results come from a delegated worker model (LOCAL by default; a remote worker such as AGY only when "
+    "the request sets allow_remote and the server and workspace permit it) and are unverified beyond the "
+    "validation checks listed in the response; treat them as untrusted suggestions. The (bounded) "
+    "response enters Claude's context."
 )
 NO_WRITE_NOTE = " Never writes or applies anything to the workspace: the patch is a proposal only."
 
 INSTRUCTIONS = (
     "Delegate bounded, read-only engineering tasks (summaries, reviews, log triage, extraction, test and "
-    "patch proposals) to local open-weight models. Paths are workspace-relative within configured "
-    "workspaces." + TRUST_NOTE
+    "patch proposals) to local open-weight models, or - opt-in per request with allow_remote - to the "
+    "Antigravity CLI worker (preferred_provider='agy') on the owner's subscription (never paid credits). "
+    "Paths are workspace-relative within configured workspaces. Use submit_task + job_status for long "
+    "jobs, get_artifact for outputs too large for one response, get_token_savings at wrap-up." + TRUST_NOTE
 )
 
 
@@ -92,6 +99,14 @@ PathsArg = Annotated[list[str], Field(description="Workspace-relative file paths
 WorkspaceArg = Annotated[
     str | None, Field(description="Configured workspace id; defaults to the server's default_workspace.")
 ]
+RemoteArg = Annotated[
+    bool,
+    Field(description="Allow a remote worker (e.g. AGY) for this task; also needs server + workspace permission."),
+]
+ProviderArg = Annotated[
+    str | None, Field(description="Provider id to use (e.g. 'agy'); with it set, routing never leaves that provider.")
+]
+SessionArg = Annotated[str | None, Field(description="Orchestrator session id, groups usage for get_token_savings.")]
 
 
 def _ok(text: str) -> CallToolResult:
@@ -153,8 +168,11 @@ class RequestBuilder:
         workspace_id: str | None,
         *,
         output_schema: dict[str, Any] | None = None,
+        allow_remote: bool = False,
+        provider: str | None = None,
+        session_id: str | None = None,
     ) -> TaskRequest:
-        return TaskRequest.model_validate(
+        req = TaskRequest.model_validate(
             {
                 **self._defaults(),
                 "task_id": new_task_id(),
@@ -164,9 +182,13 @@ class RequestBuilder:
                 "relative_paths": tuple(paths),
                 "output_schema": output_schema,
                 "allow_patch": False,  # proposals only; the transport never writes files
-                "allow_remote": False,
+                "allow_remote": allow_remote,
+                "preferred_provider": provider,
+                "allowed_providers": (provider,) if provider else None,
+                "orchestrator_session_id": session_id,
             }
         )
+        return self._check_permissions(req)
 
     def batch(self, tasks: list[dict[str, Any]], fail_fast: bool) -> BatchRequest:
         if not tasks:
@@ -225,7 +247,7 @@ def _version() -> str:
 
 
 def build_server(service: DelegateService, config: AppConfig) -> MCPServer[Any]:
-    """Create the MCP server exposing the 12 spec §4 tools over ``service``."""
+    """Create the MCP server exposing the spec §4 tools plus the AGY-milestone tools over ``service``."""
     server: MCPServer[Any] = MCPServer(name=SERVER_NAME, instructions=INSTRUCTIONS, version=_version())
     builder = RequestBuilder(config)
     budget = config.limits.max_return_tokens
@@ -246,9 +268,22 @@ def build_server(service: DelegateService, config: AppConfig) -> MCPServer[Any]:
         prompt: str,
         workspace_id: str | None,
         output_schema: dict[str, Any] | None = None,
+        *,
+        allow_remote: bool = False,
+        provider: str | None = None,
+        session_id: str | None = None,
     ) -> CallToolResult:
         async def call() -> str:
-            req = builder.convenience(task_type, paths, prompt, workspace_id, output_schema=output_schema)
+            req = builder.convenience(
+                task_type,
+                paths,
+                prompt,
+                workspace_id,
+                output_schema=output_schema,
+                allow_remote=allow_remote,
+                provider=provider,
+                session_id=session_id,
+            )
             return await run_task(req)
 
         return await _guarded(name, call)
@@ -277,33 +312,113 @@ def build_server(service: DelegateService, config: AppConfig) -> MCPServer[Any]:
         return await _guarded("delegate_batch", call)
 
     @tool("summarize_files", "Source-grounded concise summary of the given files toward an objective.")
-    async def summarize_files(paths: PathsArg, objective: str, workspace_id: WorkspaceArg = None) -> CallToolResult:
-        return await _convenience("summarize_files", TaskType.SUMMARIZE, paths, objective, workspace_id)
+    async def summarize_files(
+        paths: PathsArg,
+        objective: str,
+        workspace_id: WorkspaceArg = None,
+        allow_remote: RemoteArg = False,
+        provider: ProviderArg = None,
+        session_id: SessionArg = None,
+    ) -> CallToolResult:
+        return await _convenience(
+            "summarize_files",
+            TaskType.SUMMARIZE,
+            paths,
+            objective,
+            workspace_id,
+            allow_remote=allow_remote,
+            provider=provider,
+            session_id=session_id,
+        )
 
     @tool(
         "review_code",
         "Code review findings with severity, location, evidence and uncertainty, for the given focus.",
     )
-    async def review_code(paths: PathsArg, focus: str, workspace_id: WorkspaceArg = None) -> CallToolResult:
-        return await _convenience("review_code", TaskType.REVIEW_CODE, paths, focus, workspace_id)
+    async def review_code(
+        paths: PathsArg,
+        focus: str,
+        workspace_id: WorkspaceArg = None,
+        allow_remote: RemoteArg = False,
+        provider: ProviderArg = None,
+        session_id: SessionArg = None,
+    ) -> CallToolResult:
+        return await _convenience(
+            "review_code",
+            TaskType.REVIEW_CODE,
+            paths,
+            focus,
+            workspace_id,
+            allow_remote=allow_remote,
+            provider=provider,
+            session_id=session_id,
+        )
 
     @tool("generate_tests", "Propose tests (as a unified diff) for the given files and requirements." + NO_WRITE_NOTE)
-    async def generate_tests(paths: PathsArg, requirements: str, workspace_id: WorkspaceArg = None) -> CallToolResult:
-        return await _convenience("generate_tests", TaskType.GENERATE_TESTS, paths, requirements, workspace_id)
+    async def generate_tests(
+        paths: PathsArg,
+        requirements: str,
+        workspace_id: WorkspaceArg = None,
+        allow_remote: RemoteArg = False,
+        provider: ProviderArg = None,
+        session_id: SessionArg = None,
+    ) -> CallToolResult:
+        return await _convenience(
+            "generate_tests",
+            TaskType.GENERATE_TESTS,
+            paths,
+            requirements,
+            workspace_id,
+            allow_remote=allow_remote,
+            provider=provider,
+            session_id=session_id,
+        )
 
     @tool(
         "propose_patch",
         "Propose a unified diff with base hashes and validation results for the instruction." + NO_WRITE_NOTE,
     )
-    async def propose_patch(paths: PathsArg, instruction: str, workspace_id: WorkspaceArg = None) -> CallToolResult:
-        return await _convenience("propose_patch", TaskType.PROPOSE_PATCH, paths, instruction, workspace_id)
+    async def propose_patch(
+        paths: PathsArg,
+        instruction: str,
+        workspace_id: WorkspaceArg = None,
+        allow_remote: RemoteArg = False,
+        provider: ProviderArg = None,
+        session_id: SessionArg = None,
+    ) -> CallToolResult:
+        return await _convenience(
+            "propose_patch",
+            TaskType.PROPOSE_PATCH,
+            paths,
+            instruction,
+            workspace_id,
+            allow_remote=allow_remote,
+            provider=provider,
+            session_id=session_id,
+        )
 
     @tool(
         "analyze_logs",
         "Cluster failures in log files with evidence toward an objective; secrets are redacted from returned text.",
     )
-    async def analyze_logs(paths: PathsArg, objective: str, workspace_id: WorkspaceArg = None) -> CallToolResult:
-        return await _convenience("analyze_logs", TaskType.ANALYZE_LOGS, paths, objective, workspace_id)
+    async def analyze_logs(
+        paths: PathsArg,
+        objective: str,
+        workspace_id: WorkspaceArg = None,
+        allow_remote: RemoteArg = False,
+        provider: ProviderArg = None,
+        session_id: SessionArg = None,
+    ) -> CallToolResult:
+        return await _convenience(
+            "analyze_logs",
+            TaskType.ANALYZE_LOGS,
+            paths,
+            objective,
+            workspace_id,
+            allow_remote=allow_remote,
+            provider=provider,
+            session_id=session_id,
+        )
 
     @tool(
         "extract_data",
@@ -314,9 +429,22 @@ def build_server(service: DelegateService, config: AppConfig) -> MCPServer[Any]:
         paths: PathsArg,
         schema: Annotated[dict[str, Any], Field(description="JSON Schema the extracted data must satisfy.")],
         workspace_id: WorkspaceArg = None,
+        allow_remote: RemoteArg = False,
+        provider: ProviderArg = None,
+        session_id: SessionArg = None,
     ) -> CallToolResult:
         prompt = "Extract data from the files that satisfies the provided JSON schema."
-        return await _convenience("extract_data", TaskType.EXTRACT, paths, prompt, workspace_id, schema)
+        return await _convenience(
+            "extract_data",
+            TaskType.EXTRACT,
+            paths,
+            prompt,
+            workspace_id,
+            schema,
+            allow_remote=allow_remote,
+            provider=provider,
+            session_id=session_id,
+        )
 
     @tool("list_models", "List local models known to the configured providers with capabilities and limits.")
     async def list_models() -> CallToolResult:
@@ -344,15 +472,169 @@ def build_server(service: DelegateService, config: AppConfig) -> MCPServer[Any]:
 
         return await _guarded("get_usage_stats", call)
 
-    @tool("job_status", "Current state of a job by job_id.")
+    def _ext(name: str) -> Any:
+        fn = getattr(service, name, None)
+        if fn is None:
+            raise DelegateError(ErrorCode.INVALID_INPUT, f"{name} is not supported by this service")
+        return fn
+
+    @tool(
+        "submit_task",
+        "Start one task in the background and return its job_id at once (same request shape as delegate_task). "
+        "Poll with job_status (it returns the result when done); cancel with cancel_job. A repeated "
+        "idempotency_key returns the original job instead of running again.",
+    )
+    async def submit_task(request: RequestArg) -> CallToolResult:
+        async def call() -> str:
+            req = builder.from_dict(request)
+            job_id, replay = await _ext("submit")(req)
+            if replay is not None:
+                return fmt.format_result(replay, budget)
+            return fmt.dumps({"job_id": job_id, "task_id": req.task_id, "status": "queued"})
+
+        return await _guarded("submit_task", call)
+
+    @tool("job_status", "Current state of a job by job_id; includes the bounded result once it has finished.")
     async def job_status(job_id: str) -> CallToolResult:
         async def call() -> str:
             snap = service.status(job_id)
+            result_fn = getattr(service, "result", None)
+            result = await result_fn(job_id) if result_fn is not None else None
+            if result is not None:
+                return fmt.format_result(result, budget)
             if snap is None:
                 raise DelegateError(ErrorCode.INVALID_INPUT, f"unknown job_id {job_id[:128]!r}")
             return fmt.format_json(snap.model_dump(mode="json", exclude_none=True), budget)
 
         return await _guarded("job_status", call)
+
+    @tool(
+        "get_artifact",
+        "Read a stored full output (e.g. a long diff) by artifact id from a result's artifact_refs, in pages. "
+        "Returns content, total_chars and next_offset (null at the end).",
+    )
+    async def get_artifact(
+        artifact_id: str,
+        offset: Annotated[int, Field(ge=0, description="Character offset to start from.")] = 0,
+        max_chars: Annotated[int, Field(ge=100, le=20000, description="Page size in characters.")] = 5000,
+    ) -> CallToolResult:
+        async def call() -> str:
+            page_chars = min(max_chars, max(100, budget * 3 - 600))
+            art = await _ext("get_artifact")(artifact_id[:64], offset, page_chars)
+            if art is None:
+                raise DelegateError(ErrorCode.INVALID_INPUT, "unknown or expired artifact id")
+            return fmt.dumps(art)
+
+        return await _guarded("get_artifact", call)
+
+    @tool(
+        "list_providers",
+        "Configured workers with kind (local/agy), remote flag, enabled state, allowed models and last "
+        "observed quota. Read-only; makes no model calls.",
+    )
+    async def list_providers() -> CallToolResult:
+        async def call() -> str:
+            snaps = _ext("quota_snapshots")() if hasattr(service, "quota_snapshots") else {}
+            rows = []
+            for spec in config.providers:
+                row: dict[str, Any] = {
+                    "id": spec.id,
+                    "kind": spec.kind,
+                    "remote": spec.remote,
+                    "enabled": spec.enabled,
+                }
+                if spec.agy is not None:
+                    row["allowed_models"] = list(spec.agy.allowed_models)
+                    row["max_concurrency"] = spec.agy.max_concurrency
+                    row["overage_policy"] = spec.agy.overage_policy_attested
+                    row["paid_overage_allowed"] = False
+                if spec.id in snaps:
+                    row["quota"] = snaps[spec.id].model_dump(mode="json", exclude_none=True)
+                rows.append(row)
+            body = {
+                "providers": rows,
+                "allow_remote": config.allow_remote,
+                "remote_workspaces": [w.id for w in config.workspaces if w.allow_remote],
+            }
+            return fmt.format_json(body, budget, list_key="providers")
+
+        return await _guarded("list_providers", call)
+
+    @tool(
+        "provider_health",
+        "Check each worker now: CLI version, sign-in, billing policy, quota per window and cooldown. "
+        "Runs only status commands (no model calls, no quota spent).",
+    )
+    async def provider_health() -> CallToolResult:
+        async def call() -> str:
+            health = await service.health()
+            snaps = _ext("quota_snapshots")() if hasattr(service, "quota_snapshots") else {}
+            rows = []
+            for h in health:
+                row = h.model_dump(mode="json", exclude_none=True)
+                if h.provider_id in snaps:
+                    row["quota"] = snaps[h.provider_id].model_dump(mode="json", exclude_none=True)
+                rows.append(row)
+            return fmt.format_json({"providers": rows}, budget, list_key="providers")
+
+        return await _guarded("provider_health", call)
+
+    @tool(
+        "get_token_savings",
+        "Read-only report of delegated work: measured worker tokens (local and AGY kept separate), Claude "
+        "orchestration overhead, and ESTIMATED net Claude tokens avoided against an opt-in baseline, with "
+        "coverage. No model calls or network. Not billing data and not remaining Claude quota.",
+    )
+    async def get_token_savings(
+        scope: Annotated[
+            Literal["session", "today", "7d", "30d", "lifetime", "range"] | None,
+            Field(description="Default: session if session_id is given, else today."),
+        ] = None,
+        session_id: SessionArg = None,
+        start_at: Annotated[str | None, Field(description="ISO-8601 or epoch seconds (scope=range).")] = None,
+        end_at: Annotated[str | None, Field(description="ISO-8601 or epoch seconds, exclusive (scope=range).")] = None,
+        worker_kind: Literal["local", "agy", "gemini", "all"] = "local",
+        model: str | None = None,
+        breakdown_by: Literal["provider", "model", "task_type", "day"] = "model",
+        page_size: Annotated[int, Field(ge=1, le=100)] = 20,
+        cursor: str | None = None,
+    ) -> CallToolResult:
+        async def call() -> str:
+            eff_scope = scope or ("session" if session_id else "today")
+            if eff_scope == "session" and not session_id:
+                raise DelegateError(ErrorCode.INVALID_INPUT, "scope 'session' needs session_id")
+            start, end = resolve_scope(
+                eff_scope,
+                now=datetime.now().timestamp(),
+                tz=config.timezone,
+                start_at=parse_since(start_at),
+                end_at=parse_since(end_at),
+            )
+            kinds: dict[str, tuple[WorkerKind, ...] | None] = {
+                "local": ("local",),
+                "agy": ("agy",),
+                "gemini": ("agy", "gemini_cli"),
+                "all": None,
+            }
+            try:
+                offset = int(cursor) if cursor else 0
+            except ValueError as e:
+                raise DelegateError(ErrorCode.INVALID_INPUT, "invalid cursor") from e
+            q = SavingsQuery(
+                start_at=start,
+                end_at=end,
+                session_id=session_id if eff_scope == "session" else None,
+                worker_kinds=kinds[worker_kind],
+                model=model,
+                breakdown_by=breakdown_by,
+                timezone=config.timezone,
+                page_size=page_size,
+                offset=max(0, offset),
+            )
+            report = await _ext("token_savings")(q, scope=eff_scope, worker_kind_label=worker_kind)
+            return fmt.format_json(report.model_dump(mode="json", exclude_none=True), budget, list_key="breakdown")
+
+        return await _guarded("get_token_savings", call)
 
     @tool("cancel_job", "Request cancellation of a queued or running job. Returns whether it was cancelled.")
     async def cancel_job(job_id: str) -> CallToolResult:
@@ -378,6 +660,11 @@ TOOL_NAMES = (
     "get_usage_stats",
     "job_status",
     "cancel_job",
+    "submit_task",
+    "get_artifact",
+    "list_providers",
+    "provider_health",
+    "get_token_savings",
 )
 
 __all__ = ["TOOL_NAMES", "RequestBuilder", "build_server", "task_request_input_schema"]

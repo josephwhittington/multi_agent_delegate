@@ -12,6 +12,7 @@ import asyncio
 import hashlib
 import json
 import logging
+import math
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass, field
 from functools import partial
@@ -50,16 +51,22 @@ from multi_agent_delegate.contracts.models import (
     MetricsSummary,
     ModelProfile,
     ProviderHealth,
+    QuotaObservation,
     ResourceEstimate,
+    SavingsQuery,
     Status,
     TaskOutput,
     TaskRequest,
     TaskResult,
     Timing,
     TokenCountSource,
+    TokenSavingsReport,
     Usage,
+    UsageObservation,
     ValidationReport,
+    WorkerKind,
 )
+from multi_agent_delegate.contracts.protocols import LedgerStore
 
 from . import prompts
 from .routing import ModelRegistry, RoutingPolicy, route
@@ -115,6 +122,13 @@ class _JobCtx:
     created_at: float
     batch_id: str | None = None
     job_id: str | None = None
+    context_tokens: int | None = None
+
+
+#: Outputs longer than this many characters are also stored as a retrievable artifact.
+ARTIFACT_MIN_CHARS = 3000
+#: Fixed per-call Claude-side cost (tool schema, framing) added to the character heuristic.
+OVERHEAD_FIXED_TOKENS = 150
 
 
 @dataclass
@@ -185,12 +199,41 @@ class DelegateServiceImpl:
         self._discovered = False
         self._discovery_lock: asyncio.Lock | None = None
         self._scheduler = scheduler_factory(self._work, self._estimate)
+        self._ledger: LedgerStore | None = store if isinstance(store, LedgerStore) else None
+        self._worker_kinds: dict[str, WorkerKind] = {}
+        for spec in config.providers:
+            self._worker_kinds[spec.id] = "agy" if spec.kind == "agy" else ("remote_api" if spec.remote else "local")
+        self._background: dict[str, asyncio.Task[TaskResult]] = {}
 
     # ------------------------------------------------------------ public API
+
+    async def _replay(self, request: TaskRequest) -> TaskResult | str | None:
+        """Idempotency: the stored terminal result, the job id of a still-running duplicate, or None."""
+        if request.idempotency_key is None or self._ledger is None:
+            return None
+        found = await self._ledger.find_idempotent(request.idempotency_key)
+        if found is None:
+            return None
+        job_id, status, body = found
+        if status.terminal and body:
+            try:
+                return TaskResult.model_validate_json(body)
+            except ValueError:
+                return None
+        if not status.terminal:
+            return job_id
+        return None
 
     async def execute(self, request: TaskRequest) -> TaskResult:
         if request.dependency_ids:
             raise DelegateError(ErrorCode.INVALID_INPUT, "dependency_ids are only valid inside a batch")
+        replay = await self._replay(request)
+        if isinstance(replay, TaskResult):
+            return replay.model_copy(update={"warnings": (*replay.warnings, "idempotent replay of a stored result")})
+        if isinstance(replay, str):
+            raise DelegateError(
+                ErrorCode.WORKSPACE_CONFLICT, f"a job with this idempotency_key is still running: {replay}"
+            )
         request, ctx = self._register(request, None)
         try:
             job_id = await self._scheduler.submit(request)
@@ -218,6 +261,71 @@ class DelegateServiceImpl:
         results = [await self._finalize(req, ctx, r) for (req, ctx), r in zip(ctxs, raw, strict=True)]
         wall_ms = (self._clock.monotonic() - started) * 1000.0
         return BatchResult(batch_id=batch.batch_id, results=tuple(results), metrics=_batch_metrics(results, wall_ms))
+
+    async def submit(self, request: TaskRequest) -> tuple[str, TaskResult | None]:
+        """Start a task in the background; returns ``(job_id, replayed_result_or_None)``. Poll with
+        :meth:`result` / ``status``; cancel with :meth:`cancel`."""
+        if request.dependency_ids:
+            raise DelegateError(ErrorCode.INVALID_INPUT, "dependency_ids are only valid inside a batch")
+        replay = await self._replay(request)
+        if isinstance(replay, TaskResult):
+            return replay.job_id or "", replay
+        if isinstance(replay, str):
+            return replay, None
+        request, ctx = self._register(request, None)
+        try:
+            job_id = await self._scheduler.submit(request)
+        except BaseException:
+            self._pending.pop(id(request), None)
+            raise
+        ctx.job_id = job_id
+        await self._record_job(request, ctx, Status.QUEUED)
+
+        async def finish() -> TaskResult:
+            try:
+                raw = await self._scheduler.wait(job_id)
+            finally:
+                self._pending.pop(id(request), None)
+            return await self._finalize(request, ctx, raw)
+
+        task = asyncio.create_task(finish())
+        self._background[job_id] = task
+        task.add_done_callback(lambda _t: self._background.pop(job_id, None))
+        return job_id, None
+
+    async def result(self, job_id: str) -> TaskResult | None:
+        """Terminal result of a submitted job (from memory or the store), else None."""
+        task = self._background.get(job_id)
+        if task is not None and task.done() and not task.cancelled():
+            return task.result()
+        if self._ledger is None:
+            return None
+        got = await self._ledger.get_job_result(job_id)
+        if got is None or got[1] is None:
+            return None
+        try:
+            return TaskResult.model_validate_json(got[1])
+        except ValueError:
+            return None
+
+    async def get_artifact(self, artifact_id: str, offset: int, max_chars: int) -> dict[str, object] | None:
+        if self._ledger is None:
+            return None
+        return await self._ledger.get_artifact(artifact_id, offset, max_chars)
+
+    async def token_savings(self, query: SavingsQuery, *, scope: str, worker_kind_label: str) -> TokenSavingsReport:
+        if self._ledger is None:
+            raise DelegateError(ErrorCode.STORAGE_ERROR, "usage ledger unavailable with this store")
+        return await self._ledger.token_savings(query, scope=scope, worker_kind_label=worker_kind_label)
+
+    def quota_snapshots(self) -> dict[str, QuotaObservation]:
+        out: dict[str, QuotaObservation] = {}
+        for p in self._provider_list:
+            snap = getattr(p, "quota_snapshot", None)
+            obs = snap() if callable(snap) else None
+            if isinstance(obs, QuotaObservation):
+                out[p.provider_id] = obs
+        return out
 
     async def cancel(self, job_id: str) -> bool:
         return await self._scheduler.cancel(job_id)
@@ -247,6 +355,8 @@ class DelegateServiceImpl:
         if self._closed:
             return
         self._closed = True
+        for t in list(self._background.values()):
+            t.cancel()
         try:
             await self._scheduler.shutdown()
         finally:
@@ -266,9 +376,78 @@ class DelegateServiceImpl:
     async def _finalize(self, request: TaskRequest, ctx: _JobCtx, result: TaskResult) -> TaskResult:
         if ctx.job_id is not None and result.job_id != ctx.job_id:
             result = result.model_copy(update={"job_id": ctx.job_id})
+        result = await self._attach_extras(request, ctx, result)
         await self._record_job(request, ctx, result.status, result)
         await self._record_metrics(request, ctx, result)
+        await self._record_usage(request, ctx, result)
+        if self._ledger is not None and ctx.job_id is not None:
+            try:
+                await self._ledger.set_job_result(ctx.job_id, result.model_dump_json())
+            except DelegateError as e:
+                logger.warning("set_job_result failed: %s", e.code)
         return result
+
+    async def _attach_extras(self, request: TaskRequest, ctx: _JobCtx, result: TaskResult) -> TaskResult:
+        """Quota snapshot for remote agent workers; full output as an artifact when it is long."""
+        update: dict[str, object] = {}
+        if result.provider_id is not None:
+            obs = self.quota_snapshots().get(result.provider_id)
+            if obs is not None:
+                update["quota"] = obs
+        if result.output is not None and self._ledger is not None:
+            body = result.output.model_dump_json()
+            if len(body) > ARTIFACT_MIN_CHARS:
+                try:
+                    aid = await self._ledger.put_artifact(ctx.job_id, result.output.kind, body)
+                    update["artifact_refs"] = (*result.artifact_refs, aid)
+                except DelegateError as e:
+                    logger.warning("put_artifact failed: %s", e.code)
+        return result.model_copy(update=update) if update else result
+
+    async def _record_usage(self, request: TaskRequest, ctx: _JobCtx, result: TaskResult) -> None:
+        if self._ledger is None or ctx.job_id is None:
+            return
+        out_json = result.output.model_dump_json() if result.output is not None else ""
+        if request.claude_overhead_tokens is not None:
+            overhead, source = request.claude_overhead_tokens, "caller"
+        else:
+            # Partial: only what crosses the MCP boundary (request prompt + returned output).
+            overhead = math.ceil((len(request.prompt) + len(out_json)) / 3) + OVERHEAD_FIXED_TOKENS
+            source = "estimated"
+        u = result.usage
+        logical = f"{request.orchestrator_session_id or '-'}/{ctx.batch_id + ':' if ctx.batch_id else ''}"
+        logical += request.task_id
+        obs = UsageObservation(
+            run_id=ctx.job_id,
+            session_id=request.orchestrator_session_id,
+            logical_task_id=logical[:200],
+            parent_id=ctx.batch_id,
+            worker_kind=self._worker_kinds.get(result.provider_id or "", "local"),
+            provider_id=result.provider_id,
+            requested_model=result.model_id,
+            task_type=request.task_type,
+            status=result.status,
+            accepted=result.status is Status.SUCCEEDED,
+            validation_passed=all(v.passed for v in result.validation) if result.validation else None,
+            attempts=result.attempts,
+            cache_hit=result.cache_hit,
+            input_tokens=u.input_tokens,
+            output_tokens=u.output_tokens,
+            cached_tokens=u.cached_tokens,
+            thinking_tokens=u.thinking_tokens,
+            total_tokens=u.total_tokens,
+            usage_source=u.token_count_source,
+            result_bytes=len(out_json.encode()) if out_json else None,
+            context_tokens=ctx.context_tokens,
+            claude_overhead_tokens=overhead,
+            overhead_source=source,
+            baseline_task_id=request.baseline_task_id,
+            recorded_at=self._clock.now(),
+        )
+        try:
+            await self._ledger.record_usage(obs)
+        except DelegateError as e:
+            logger.warning("record_usage failed: %s", e.code)
 
     # ------------------------------------------------------------ telemetry (no prompts/content/paths)
 
@@ -297,6 +476,8 @@ class DelegateServiceImpl:
             error_code=result.error.code.value if result and result.error else None,
             created_at=ctx.created_at,
             updated_at=self._clock.now(),
+            idempotency_key=request.idempotency_key,
+            session_id=request.orchestrator_session_id,
         )
         try:
             await self._store.record_job(record)
@@ -440,6 +621,7 @@ class DelegateServiceImpl:
             bundle = await self._context.build(run.request, budget)
             run.bundles[budget] = bundle
         run.last_bundle = bundle
+        run.ctx.context_tokens = bundle.estimated_tokens
         return bundle
 
     def _cache_key(
@@ -686,6 +868,8 @@ class DelegateServiceImpl:
             input_tokens=_sum_or_none([u.input_tokens for u in usages]),
             output_tokens=_sum_or_none([u.output_tokens for u in usages]),
             cached_tokens=_sum_or_none([u.cached_tokens for u in usages]),
+            thinking_tokens=_sum_or_none([u.thinking_tokens for u in usages]),
+            total_tokens=_sum_or_none([u.total_tokens for u in usages]),
             peak_vram_bytes=max(vram) if vram else None,
             token_count_source=source,
         )

@@ -81,6 +81,7 @@ async def build_service(
     clock: Clock | None = None,
     data_directory: Path | None = None,
     providers: Sequence[Provider] | None = None,
+    _agy_argv_prefix: list[str] | None = None,
 ) -> DelegateService:
     """Build the production service. Raises ``DelegateError`` on misconfiguration (bad workspace
     roots, unflagged remote provider). Discovery failures are tolerated: an unreachable provider
@@ -91,9 +92,18 @@ async def build_service(
     """
     clock = clock or SystemClock()
     owned = providers is None
-    providers = list(providers) if providers is not None else build_providers(config, clock=clock)
     store = None
+    built: list[Provider] = []
     try:
+        ddir = _prepare_data_dir(config, data_directory)
+        store = await open_store(config, ddir, clock)
+        # The store doubles as the cross-process slot/quota leaser for subscription-backed workers.
+        built = (
+            list(providers)
+            if providers is not None
+            else build_providers(config, clock=clock, leaser=store, _agy_argv_prefix=_agy_argv_prefix)
+        )
+        providers = built
         context = WorkspaceContextBuilder(config)
 
         registry = ProviderRegistry.from_config(config)
@@ -103,8 +113,6 @@ async def build_service(
         profiles = registry.profiles()
         caps, weights = _pool_limits(config, profiles)
 
-        ddir = _prepare_data_dir(config, data_directory)
-        store = await open_store(config, ddir, clock)
         interrupted = await store.recover_interrupted()
         if interrupted:
             log.warning("marked %d interrupted job(s) from a previous run", len(interrupted))
@@ -135,5 +143,5 @@ async def build_service(
         if store is not None:
             await store.close()
         if owned:
-            await close_providers(providers)
+            await close_providers(built)
         raise

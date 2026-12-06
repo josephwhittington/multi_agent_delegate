@@ -27,9 +27,13 @@ from .models import (
     ProviderHealth,
     QuotaObservation,
     ResourceEstimate,
+    SavingsQuery,
+    Status,
     TaskOutput,
     TaskRequest,
     TaskResult,
+    TokenSavingsReport,
+    UsageObservation,
     ValidationReport,
 )
 from .runtime import CancellationToken
@@ -179,6 +183,26 @@ class SlotLeaser(Protocol):
     async def get_quota_state(self, provider_id: str) -> QuotaObservation | None: ...
 
     async def put_quota_state(self, observation: QuotaObservation) -> None: ...
+
+
+@runtime_checkable
+class LedgerStore(Protocol):
+    """Optional store capabilities: usage ledger, idempotency, async results and artifacts. The
+    service enables those features only when its store implements this protocol."""
+
+    async def record_usage(self, obs: UsageObservation) -> bool: ...
+
+    async def token_savings(self, query: SavingsQuery, *, scope: str, worker_kind_label: str) -> TokenSavingsReport: ...
+
+    async def find_idempotent(self, key: str) -> tuple[str, Status, str | None] | None: ...
+
+    async def set_job_result(self, job_id: str, result_json: str) -> None: ...
+
+    async def get_job_result(self, job_id: str) -> tuple[Status, str | None] | None: ...
+
+    async def put_artifact(self, job_id: str | None, kind: str, content: str) -> str: ...
+
+    async def get_artifact(self, artifact_id: str, offset: int = 0, max_chars: int = 6000) -> dict[str, Any] | None: ...
 
 
 @runtime_checkable

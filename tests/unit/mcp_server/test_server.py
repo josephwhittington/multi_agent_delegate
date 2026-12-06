@@ -45,14 +45,14 @@ def fake() -> FakeDelegateService:
     return FakeDelegateService()
 
 
-async def test_lists_all_twelve_tools_with_schemas_and_trust_notes(fake: FakeDelegateService) -> None:
+async def test_lists_all_tools_with_schemas_and_trust_notes(fake: FakeDelegateService) -> None:
     tools = {t.name: t for t in await build_server(fake, _config()).list_tools()}
     assert set(tools) == set(TOOL_NAMES)
-    assert len(tools) == 12
+    assert len(tools) == len(TOOL_NAMES) == 17
     for t in tools.values():
         assert t.input_schema["type"] == "object"
         desc = t.description or ""
-        assert "LOCAL model" in desc
+        assert "LOCAL by default" in desc
         assert "unverified" in desc
         assert "Claude's context" in desc
     for name in ("propose_patch", "generate_tests"):

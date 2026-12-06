@@ -527,7 +527,7 @@ async def test_T10_remote_requires_both_authorisations(
     clock = FakeClock()
     provs = _remote_setup(clock, with_local=True)
     cfg = AppConfig(
-        workspaces=WS,
+        workspaces=tuple(w.model_copy(update={"allow_remote": True}) for w in WS),
         allow_remote=config_allows,
         providers=(ProviderSpec(id="cloud", kind="openai_compat", base_url="https://x", remote=True),),
     )
@@ -537,6 +537,20 @@ async def test_T10_remote_requires_both_authorisations(
     assert result.provider_id == expected_provider
     if expected_provider == "fake":
         assert provs[0].calls == []
+
+
+async def test_T10_remote_needs_workspace_approval(make_service: Factory) -> None:
+    clock = FakeClock()
+    provs = _remote_setup(clock, with_local=True)
+    cfg = AppConfig(
+        workspaces=WS,  # allow_remote defaults to False
+        allow_remote=True,
+        providers=(ProviderSpec(id="cloud", kind="openai_compat", base_url="https://x", remote=True),),
+    )
+    h = make_service(clock=clock, providers=provs, config=cfg)
+    result = await h.service.execute(make_request(allow_remote=True))
+    assert result.provider_id == "fake"
+    assert provs[0].calls == []
 
 
 @pytest.mark.parametrize(("config_allows", "request_allows"), [(False, False), (True, False), (False, True)])
