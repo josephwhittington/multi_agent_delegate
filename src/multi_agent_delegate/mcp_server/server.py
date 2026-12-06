@@ -56,7 +56,12 @@ INSTRUCTIONS = (
     "patch proposals) to local open-weight models, or - opt-in per request with allow_remote - to the "
     "Antigravity CLI worker (preferred_provider='agy') on the owner's subscription (never paid credits). "
     "Paths are workspace-relative within configured workspaces. Use submit_task + job_status for long "
-    "jobs, get_artifact for outputs too large for one response, get_token_savings at wrap-up." + TRUST_NOTE
+    "jobs, get_artifact for outputs too large for one response, get_token_savings at wrap-up. "
+    "Orchestrator tips (docs/mcp.md 'Orchestrator guide'): propose_patch returns a diff - keep "
+    "allow_patch=false (true means server-side apply and is refused); for AGY set allow_remote=true, "
+    "allowed_providers=['agy'] and a workspace that allows remote; the worker sees only relative_paths, "
+    "so list every file it must read; wait for submitted jobs without frequent job_status polling; an "
+    "MCP reconnect kills in-flight jobs." + TRUST_NOTE
 )
 
 
@@ -155,7 +160,11 @@ class RequestBuilder:
         if req.allow_remote and not self.config.allow_remote:
             raise DelegateError(ErrorCode.ACCESS_DENIED, "remote inference is disabled in the server configuration")
         if req.allow_patch and not self.config.allow_patch_apply:
-            raise DelegateError(ErrorCode.ACCESS_DENIED, "patch application is disabled in the server configuration")
+            raise DelegateError(
+                ErrorCode.ACCESS_DENIED,
+                "patch application is disabled in the server configuration; propose_patch still returns "
+                "a diff - resend with allow_patch=false and apply it yourself",
+            )
         return req
 
     def from_dict(self, raw: dict[str, Any]) -> TaskRequest:

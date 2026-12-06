@@ -72,6 +72,37 @@ Tools: `delegate_task(request)`, `delegate_batch(tasks, fail_fast=false)`, `summ
   validation, and the response enters Claude's context.
 - The transport adds a deadline guard of `timeout_ms + 5 s` (TIMEOUT on expiry).
 
+### Orchestrator guide (Claude Code delegating implementation work)
+
+Lessons from real sessions, so the next orchestrator gets it right first time:
+
+- **Patches are diffs, not applies.** `task_type="propose_patch"` returns a unified diff (in the result
+  or an artifact). Keep `allow_patch=false`: `true` asks the server to apply the patch and is refused with
+  ACCESS_DENIED unless `allow_patch_apply` is configured (V1 never applies). The orchestrator applies the
+  diff with `git apply`, reviews it and runs the tests.
+- **Routing to AGY needs all three:** `allow_remote=true`, `allowed_providers=["agy"]` (pins the provider,
+  so routing never falls back to a local model), and a `workspace_id` whose workspace sets `allow_remote`.
+  `model_hint` picks the Gemini model (e.g. `gemini-4-hydrogen-low` or `-medium`). Set a large
+  `context_tokens` (e.g. 200000), `max_output_tokens` up to 32768 and `timeout_ms` around 1800000.
+- **The worker sees only `relative_paths`.** It cannot browse the repo. List every file it must read,
+  including reference implementations and saved CLI help text. Put the frozen interface it must
+  implement (exact signatures) in the prompt, so parallel jobs need not read each other's files.
+- **Parallel work:** `submit_task` once per work package returns a `job_id` immediately. The AGY pool runs
+  `max_concurrency` jobs at a time and queues the rest. Give each job disjoint write paths. Jobs that need
+  another job's code must wait until that diff is applied, because workers read the live working tree.
+- **Waiting cheaply:** don't poll `job_status` in a loop (every response costs orchestrator tokens). Run `scripts/wait_jobs.py <job_id>...` in the background; it
+  watches the `jobs` table in
+  `%LOCALAPPDATA%\multi_agent_delegate\multi_agent_delegate.sqlite` (`job_id`, `status`, `model_id`,
+  `attempts`, `error_code`, `result_json`) and exits when a job reaches a terminal state. Then call
+  `job_status` once.
+- **Never reconnect `/mcp` or restart the server while jobs run.** In-flight jobs die. The server also
+  loads these instructions and code changes only at start.
+- **Check diffs before rejecting them.** AGY sometimes writes wrong hunk-header counts or leaves out the
+  final newline. Fix those by hand instead of spending another attempt. Also check the MCP tool arguments
+  that tests use against `server.py`, because workers invent them.
+- **Usage:** pass `orchestrator_session_id` on every task, and call
+  `get_token_savings(session_id=..., worker_kind="all")` at wrap-up.
+
 ### Responses
 
 One text block of JSON, bounded by `limits.max_return_tokens` (estimate `ceil(chars/3)`):
