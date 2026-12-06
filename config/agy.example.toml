@@ -7,7 +7,8 @@ allow_remote = true
 default_workspace = "projects"
 timezone = "America/New_York"          # calendar buckets in get_token_savings
 
-# Local-only workspace: never sent to remote workers.
+# Local-only workspace: never sent to remote workers. It may contain the remote-approved one below;
+# a remote-approved workspace may not contain another workspace (refused at startup).
 [[workspaces]]
 id = "projects"
 root = 'F:\self_taught\_code\__projects'

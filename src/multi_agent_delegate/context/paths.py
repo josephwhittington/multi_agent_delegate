@@ -138,7 +138,13 @@ class ResolvedPath:
 
 
 class WorkspaceRegistry:
-    """Canonicalised, non-overlapping workspace roots. Misconfiguration raises INVALID_INPUT."""
+    """Canonicalised workspace roots. Misconfiguration raises INVALID_INPUT.
+
+    Identical roots are refused. A root may sit strictly inside another only when the *outer*
+    workspace is local-only (``allow_remote`` false): requests address a workspace by id, so a
+    remote-approved inner tree is reachable remotely only through its own id, while a local-only
+    inner tree can never be sent out through a remote-approved outer one.
+    """
 
     def __init__(self, specs: Iterable[WorkspaceSpec]) -> None:
         self._by_id: dict[str, Workspace] = {}
@@ -149,9 +155,14 @@ class WorkspaceRegistry:
         items = list(self._by_id.values())
         for i, a in enumerate(items):
             for b in items[i + 1 :]:
-                if is_within(a.root, b.root) or is_within(b.root, a.root):
+                if os.path.normcase(a.root) == os.path.normcase(b.root):
+                    raise DelegateError(ErrorCode.INVALID_INPUT, f"workspaces {a.id!r} and {b.id!r} have the same root")
+                outer = a if is_within(a.root, b.root) else b if is_within(b.root, a.root) else None
+                if outer is not None and outer.spec.allow_remote:
                     raise DelegateError(
-                        ErrorCode.INVALID_INPUT, f"workspaces {a.id!r} and {b.id!r} have nested or overlapping roots"
+                        ErrorCode.INVALID_INPUT,
+                        f"workspaces {a.id!r} and {b.id!r} are nested and the outer one ({outer.id!r}) has "
+                        "allow_remote; only a local-only workspace may contain another",
                     )
 
     @staticmethod

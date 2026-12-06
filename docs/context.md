@@ -9,7 +9,11 @@ Built at construction from `config.workspaces`. Each root is canonicalised with
 `os.path.realpath(strict=True)`. The constructor raises `INVALID_INPUT` for a duplicate id, a root
 that is empty, relative or drive-less (`\x`), UNC (`\\server\share`), a device path (`\\?\`, `\\.\`),
 missing, not a directory, or resolving to UNC (this includes mapped network drives), and for
-nested, overlapping or identical roots. An unknown `workspace_id` at request time is `ACCESS_DENIED`.
+identical roots. One root may sit inside another only when the outer workspace is local-only
+(`allow_remote = false`); a remote-approved workspace may not contain any other workspace, so a
+local-only tree can never be sent out through it. Requests name a workspace by id and every policy
+check uses that workspace's settings, so a nested file can be reached through either id with that
+id's rules. An unknown `workspace_id` at request time is `ACCESS_DENIED`.
 
 ## Request processing
 **Phase 1: authorize. No file is opened in this phase.** Every requested path is checked:

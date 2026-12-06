@@ -95,3 +95,22 @@ def test_t10_workspace_must_be_approved_for_remote(clock: FakeClock) -> None:
     assert is_remote_authorized(
         FakeProvider(clock, provider_id="p", remote=False), _request(False), _config(False, False, ws_remote=False)
     )
+
+
+def test_nested_workspaces_gate_on_request_workspace_id(clock: FakeClock) -> None:
+    """A remote-approved workspace nested inside a local-only one: the same files are remote-eligible
+    only when requested through the inner workspace's id, never through the outer one's."""
+    provider = FakeProvider(clock, provider_id="p", remote=True)
+    spec = ProviderSpec(id="p", kind="openai_compat", base_url=REMOTE_URL, remote=True)
+    outer = WorkspaceSpec(id="outer", root="/projects", allow_remote=False)
+    inner = WorkspaceSpec(id="inner", root="/projects/repo", allow_remote=True)
+    config = AppConfig(providers=(spec,), allow_remote=True, workspaces=(outer, inner))
+
+    def req(ws: str) -> TaskRequest:
+        return TaskRequest(task_id="t", task_type=TaskType.SUMMARIZE, prompt="p", workspace_id=ws, allow_remote=True)
+
+    assert is_remote_authorized(provider, req("inner"), config)
+    with pytest.raises(DelegateError) as ei:
+        authorize_remote(provider, req("outer"), config)
+    assert ei.value.code is ErrorCode.ACCESS_DENIED
+    assert "workspace allow_remote" in str(ei.value)

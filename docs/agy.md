@@ -42,6 +42,11 @@ overage_attested_on = "2026-12-05"
 max_concurrency = 1                      # raise to 2 only after measuring throttling
 ```
 
+A remote-approved workspace may sit inside a local-only one (for example a `projects` workspace for the
+parent folder). The reverse is refused at startup: a workspace with `allow_remote = true` may not
+contain another workspace. Remote eligibility follows the request's `workspace_id`, so files
+requested through the outer, local-only id never leave the machine.
+
 A task reaches AGY only when **all** of these are true:
 
 - the provider is enabled;

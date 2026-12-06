@@ -143,11 +143,47 @@ def test_registry_duplicate_ids(tmp_path: Path) -> None:
     assert _code(WorkspaceRegistry, [_spec("x", tmp_path / "a"), _spec("x", tmp_path / "b")]) is ErrorCode.INVALID_INPUT
 
 
+def _rspec(id: str, root: str | Path, allow_remote: bool) -> WorkspaceSpec:
+    return WorkspaceSpec(id=id, root=str(root), allow_remote=allow_remote)
+
+
 @pytest.mark.parametrize("child", ["inner", "inner/deeper"])
-def test_registry_nested_roots(tmp_path: Path, child: str) -> None:
+@pytest.mark.parametrize("inner_remote", [False, True])
+def test_registry_nested_under_local_outer_ok(tmp_path: Path, child: str, inner_remote: bool) -> None:
     (tmp_path / child).mkdir(parents=True)
-    for order in ([("p", tmp_path), ("c", tmp_path / child)], [("c", tmp_path / child), ("p", tmp_path)]):
-        assert _code(WorkspaceRegistry, [_spec(i, r) for i, r in order]) is ErrorCode.INVALID_INPUT
+    p, c = _rspec("p", tmp_path, False), _rspec("c", tmp_path / child, inner_remote)
+    for order in ([p, c], [c, p]):
+        reg = WorkspaceRegistry(order)
+        assert reg.ids == ("c", "p")
+        assert reg.get("c").root == os.path.realpath(tmp_path / child)
+        assert reg.get("p").root == os.path.realpath(tmp_path)
+
+
+@pytest.mark.parametrize("child", ["inner", "inner/deeper"])
+@pytest.mark.parametrize("inner_remote", [False, True])
+def test_registry_nested_under_remote_outer_refused(tmp_path: Path, child: str, inner_remote: bool) -> None:
+    """A local-only tree must never be reachable through a remote-approved outer workspace."""
+    (tmp_path / child).mkdir(parents=True)
+    p, c = _rspec("p", tmp_path, True), _rspec("c", tmp_path / child, inner_remote)
+    for order in ([p, c], [c, p]):
+        with pytest.raises(DelegateError) as ei:
+            WorkspaceRegistry(order)
+        assert ei.value.code is ErrorCode.INVALID_INPUT
+        assert "'p'" in str(ei.value)
+        assert "allow_remote" in str(ei.value)
+
+
+def test_registry_nested_inner_path_resolves_in_both(tmp_path: Path) -> None:
+    (tmp_path / "inner").mkdir()
+    (tmp_path / "inner" / "f.py").write_text("x = 1\n", encoding="utf-8")
+    reg = WorkspaceRegistry([_rspec("p", tmp_path, False), _rspec("c", tmp_path / "inner", True)])
+    via_outer = resolve_path(reg.get("p"), "inner/f.py")
+    via_inner = resolve_path(reg.get("c"), "f.py")
+    assert via_outer is not None
+    assert via_inner is not None
+    assert os.path.normcase(via_outer.open_path) == os.path.normcase(via_inner.open_path)
+    # The inner workspace cannot reach back up into the outer tree.
+    assert _code(normalize_relative_path, "../inner/f.py") is ErrorCode.ACCESS_DENIED
 
 
 def test_registry_same_root_twice(tmp_path: Path) -> None:

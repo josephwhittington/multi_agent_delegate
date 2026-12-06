@@ -180,3 +180,23 @@ def test_shipped_agy_example_config_is_valid() -> None:
     assert agy.agy is not None
     assert agy.agy.allow_paid_overage is False
     assert [w.id for w in cfg.workspaces if w.allow_remote] == ["mad"]
+
+
+def test_shipped_agy_example_config_builds_registry(tmp_path: object) -> None:
+    """The example nests 'mad' inside 'projects'; the registry must accept that shape."""
+    from pathlib import Path
+
+    from multi_agent_delegate.context import WorkspaceRegistry
+    from multi_agent_delegate.contracts import WorkspaceSpec
+
+    assert isinstance(tmp_path, Path)
+    text = (Path(__file__).resolve().parents[2] / "config" / "agy.example.toml").read_text(encoding="utf-8")
+    cfg = parse_config_text(text)
+    outer = next(w for w in cfg.workspaces if w.id == "projects")
+    inner = next(w for w in cfg.workspaces if w.id == "mad")
+    (tmp_path / "repo").mkdir()
+    specs = [
+        WorkspaceSpec(id=outer.id, root=str(tmp_path), allow_remote=outer.allow_remote),
+        WorkspaceSpec(id=inner.id, root=str(tmp_path / "repo"), allow_remote=inner.allow_remote),
+    ]
+    assert WorkspaceRegistry(specs).ids == ("mad", "projects")
