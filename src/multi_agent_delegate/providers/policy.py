@@ -1,7 +1,8 @@
 """Remote-inference authorization (spec §5, §7, T10).
 
-Sending work to a remote endpoint needs all three of: ``AppConfig.allow_remote``,
-``TaskRequest.allow_remote`` and a ``ProviderSpec`` with ``remote=True``. There is no automatic
+Sending work to a remote endpoint needs all four of: ``AppConfig.allow_remote``,
+``TaskRequest.allow_remote``, a ``ProviderSpec`` with ``remote=True`` and a workspace the owner
+approved for remote use (``WorkspaceSpec.allow_remote``). There is no automatic
 cloud fallback. Local providers need no remote authorization.
 """
 
@@ -27,6 +28,9 @@ def authorize_remote(provider: Provider, request: TaskRequest, config: AppConfig
         missing.append("config allow_remote")
     if not request.allow_remote:
         missing.append("request allow_remote")
+    ws = config.workspace(request.workspace_id)
+    if ws is None or not ws.allow_remote:
+        missing.append("workspace allow_remote")
     if missing:
         raise DelegateError(
             ErrorCode.ACCESS_DENIED,

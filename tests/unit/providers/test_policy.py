@@ -1,5 +1,5 @@
 """T10 (provider side): remote inference needs AppConfig.allow_remote AND TaskRequest.allow_remote AND
-ProviderSpec.remote. No automatic fallback."""
+ProviderSpec.remote AND an owner-approved workspace (WorkspaceSpec.allow_remote). No automatic fallback."""
 
 from __future__ import annotations
 
@@ -8,7 +8,15 @@ import itertools
 import httpx
 import pytest
 
-from multi_agent_delegate.contracts import AppConfig, DelegateError, ErrorCode, ProviderSpec, TaskRequest, TaskType
+from multi_agent_delegate.contracts import (
+    AppConfig,
+    DelegateError,
+    ErrorCode,
+    ProviderSpec,
+    TaskRequest,
+    TaskType,
+    WorkspaceSpec,
+)
 from multi_agent_delegate.contracts.fakes import FakeClock, FakeProvider
 from multi_agent_delegate.providers import OpenAICompatProvider, authorize_remote, is_remote_authorized
 
@@ -21,14 +29,15 @@ def _request(allow_remote: bool) -> TaskRequest:
     )
 
 
-def _config(allow_remote: bool, spec_remote: bool) -> AppConfig:
+def _config(allow_remote: bool, spec_remote: bool, ws_remote: bool = True) -> AppConfig:
     spec = ProviderSpec(
         id="p",
         kind="openai_compat",
         base_url=REMOTE_URL if spec_remote else "http://127.0.0.1:1234",
         remote=spec_remote,
     )
-    return AppConfig(providers=(spec,), allow_remote=allow_remote)
+    ws = WorkspaceSpec(id="ws", root="/ws", allow_remote=ws_remote)
+    return AppConfig(providers=(spec,), allow_remote=allow_remote, workspaces=(ws,))
 
 
 @pytest.mark.parametrize(
@@ -73,3 +82,16 @@ async def test_real_adapter_remote_flow(clock: FakeClock) -> None:
         assert provider.remote is True
         authorize_remote(provider, _request(True), config)
         assert not is_remote_authorized(provider, _request(False), config)
+
+
+def test_t10_workspace_must_be_approved_for_remote(clock: FakeClock) -> None:
+    provider = FakeProvider(clock, provider_id="p", remote=True)
+    config = _config(True, True, ws_remote=False)
+    with pytest.raises(DelegateError) as ei:
+        authorize_remote(provider, _request(True), config)
+    assert ei.value.code is ErrorCode.ACCESS_DENIED
+    assert "workspace allow_remote" in ei.value.safe_message
+    # Local providers never need workspace approval.
+    assert is_remote_authorized(
+        FakeProvider(clock, provider_id="p", remote=False), _request(False), _config(False, False, ws_remote=False)
+    )

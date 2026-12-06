@@ -25,6 +25,7 @@ from .models import (
     ModelCapabilities,
     ModelProfile,
     ProviderHealth,
+    QuotaObservation,
     ResourceEstimate,
     TaskOutput,
     TaskRequest,
@@ -160,6 +161,24 @@ class Store(Protocol):
     async def query_metrics(self, query: MetricsQuery) -> MetricsSummary: ...
 
     async def close(self) -> None: ...
+
+
+@runtime_checkable
+class SlotLeaser(Protocol):
+    """Cross-process admission for a shared remote account (several MCP server instances may
+    dispatch to the same AGY login). Implemented by the SQLite store with transactional leases."""
+
+    async def acquire_slot(self, pool: str, capacity: int, ttl_s: float) -> str | None:
+        """A lease id if fewer than ``capacity`` unexpired leases exist for ``pool``, else ``None``."""
+        ...
+
+    async def release_slot(self, lease_id: str) -> None:
+        """Idempotent."""
+        ...
+
+    async def get_quota_state(self, provider_id: str) -> QuotaObservation | None: ...
+
+    async def put_quota_state(self, observation: QuotaObservation) -> None: ...
 
 
 @runtime_checkable

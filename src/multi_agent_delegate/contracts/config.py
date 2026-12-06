@@ -87,6 +87,8 @@ class AgySpec(_Cfg):
     quota_snapshot_ttl_s: float = Field(default=120.0, ge=0)
     #: Stop dispatching when any Gemini bucket's remaining fraction is at or below this value.
     min_remaining_fraction: float = Field(default=0.0, ge=0.0, lt=1.0)
+    #: Pass the task's output JSON schema via ``--json-schema`` and read ``structured_output``.
+    use_json_schema: bool = True
     #: Continuation of a previous AGY conversation is not supported in P0.
     enable_continuation: Literal[False] = False
 

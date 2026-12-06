@@ -1,6 +1,7 @@
 """Provider adapters, model registry and remote policy (W1; see docs/providers.md)."""
 
 from ._http import is_loopback_url
+from .agy import AgyProvider
 from .factory import build_providers, close_providers
 from .ollama import LoadedModel, OllamaProvider
 from .openai_compat import OpenAICompatProvider
@@ -18,6 +19,7 @@ __all__ = [
     "UNKNOWN_CONCURRENCY",
     "UNKNOWN_CONTEXT_CAP",
     "UNKNOWN_RANK",
+    "AgyProvider",
     "LoadedModel",
     "ModelRegistry",
     "OllamaProvider",
