@@ -8,6 +8,10 @@ Precedence for a discovered model, highest first:
    operational estimates (concurrency cap, rank, disk weights). Capabilities still come from metadata;
 3. conservative defaults: concurrency 1, context capped at ``UNKNOWN_CONTEXT_CAP``, last in routing order.
 
+Exception to 2-3: a profile discovered from a **remote** adapter (e.g. AGY) is kept as declared. Its
+capabilities, concurrency cap and rank come from that adapter's configuration (allowed-model order,
+``max_concurrency``), not from local metadata, and no VRAM estimate applies.
+
 Capabilities are never inferred from a model name. Without configuration, structured output, tools
 and vision are only enabled when provider metadata reports them.
 """
@@ -96,6 +100,8 @@ class ModelRegistry:
                 "remote": configured.remote or d.remote,
             }
             return configured.model_copy(update=fill), "configured"
+        if d.remote:
+            return d, "discovered"
         base = d.model_copy(
             update={
                 "capabilities": conservative_capabilities(d.capabilities),

@@ -221,3 +221,25 @@ def test_equal_rank_prefers_smaller_known_weights_then_unknown_last() -> None:
 
     ordered = ModelRegistry._order([p("a-unknown", None), p("z-small", 1_000), p("b-big", 9_000)])
     assert [m.model_id for m in ordered] == ["z-small", "b-big", "a-unknown"]
+
+
+def test_remote_adapter_profile_kept_as_declared() -> None:
+    """AGY declares caps, concurrency and rank from its own config; clamping them to the unknown-local
+    defaults (4096 ctx, rank 1000) made every non-trivial AGY request fail with CONTEXT_OVERFLOW."""
+    declared = [
+        ModelProfile(
+            provider_id="agy",
+            model_id=m,
+            capabilities=ModelCapabilities(
+                structured_output=True, max_context_tokens=200_000, max_output_tokens=32_768
+            ),
+            concurrency_cap=2,
+            remote=True,
+            rank=i,
+        )
+        for i, m in enumerate(["gemini-low", "gemini-high"])
+    ]
+    reg = ModelRegistry()
+    merged = reg.merge(declared)
+    assert merged == declared
+    assert reg.source("agy", "gemini-low") == "discovered"
