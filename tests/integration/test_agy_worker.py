@@ -220,7 +220,7 @@ async def test_T11_exhausted_quota_never_falls_back_to_local(tmp_path: Path, wor
     svc = await build_service(cfg2, providers=[agy, local])
     try:
         server = build_server(svc, cfg2)
-        err, out = await call(
+        _err, out = await call(
             server,
             "summarize_files",
             {"paths": ["src/calc.py"], "objective": "x", "allow_remote": True, "provider": "agy"},
