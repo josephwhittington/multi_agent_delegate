@@ -1,6 +1,109 @@
 # Antigravity CLI (`agy`) worker
 
-Status: P0 (answer / read-only) in progress. See the bottom for verified facts from the G0 probes.
+Claude Code plans, splits, reviews and integrates the work. AGY, the Antigravity CLI on the owner's Google AI Pro subscription, does the bounded answer and read-only jobs. It is a **remote** worker: file content leaves the machine and goes to Google. It is never used unless every opt-in below is in place, and it never spends paid AI credits.
+
+**Status: P0 (answer / read-only) is built.** P1 (patch proposals checked by an independent validator, and parallel jobs) comes next and will be done *by AGY* through these tools. On Windows there is no verified OS containment, so AGY never edits files. Patches come back as text diffs, which the existing validator applies to a temporary copy.
+
+## Setup (once, by the owner)
+
+**Windows PowerShell.** Review the official installer first, then:
+
+```powershell
+irm https://antigravity.google/cli/install.ps1 | iex
+& "$env:LOCALAPPDATA\agy\bin\agy.exe" --version   # 1.5.25 verified; the range accepted is >=1.5.25,<1.6
+& "$env:LOCALAPPDATA\agy\bin\agy.exe"             # interactive: complete Google sign-in, then /exit
+& "$env:LOCALAPPDATA\agy\bin\agy.exe" models
+& "$env:LOCALAPPDATA\agy\bin\agy.exe" usage
+```
+
+**macOS/Linux.** Use the verified installer from https://antigravity.google/download, then run `agy --version`, `agy` (to sign in) and `agy models`.
+
+Then, in the account's Antigravity settings, confirm that **AI Credit Overages = Never**. The CLI cannot show this setting, so the server takes your word for it through `overage_policy_attested`. Without that attestation it refuses to dispatch.
+
+Configuration (`%APPDATA%\multi_agent_delegate\config.toml`; full example in `config/agy.example.toml`):
+
+```toml
+allow_remote = true                      # server-wide permission for remote workers
+
+[[workspaces]]
+id = "mad"
+root = 'F:\self_taught\_code\__projects\multi_agent_delegate'
+allow_remote = true                      # only workspaces you approve may be sent to Google
+
+[[providers]]
+id = "agy"
+kind = "agy"
+remote = true
+[providers.agy]
+executable = 'C:\Users\you\AppData\Local\agy\bin\agy.exe'
+allowed_models = ["gemini-4-hydrogen-low", "gemini-4-neon-high"]   # cheapest first; Gemini only
+overage_policy_attested = "never"
+overage_attested_on = "2026-12-05"
+max_concurrency = 1                      # raise to 2 only after measuring throttling
+```
+
+A task reaches AGY only when **all** of these are true:
+
+- the provider is enabled;
+- config `allow_remote` is on;
+- the workspace's `allow_remote` is on;
+- the request sets `allow_remote`.
+
+Pass `provider="agy"` (convenience tools) or `allowed_providers=["agy"]` (requests) to pin the work to AGY. With `preferred_provider="agy"`, AGY is still tried first, and if it fails the task fails. It never falls back to a local model, and a local failure never falls back to AGY.
+
+## How a job runs
+
+1. Context staging is the same as for local models: only the listed files, minus secrets (`.env`, keys and so on), minus deny patterns. Remote-bound requests also exclude agent and tool config (`.agents/`, `.gemini/`, `.claude/`, `GEMINI.md`, `AGENTS.md`, `CLAUDE.md`, `mcp_config.json`, `.vscode/`, `.github/` and others; see `WorkspaceSpec.remote_deny_patterns`). File content is framed as untrusted.
+2. Admission checks, in order: billing attested; CLI version in range; quota from `agy usage --json` (refused if any Gemini bucket is at 0); no active cooldown; no stuck worker process. A cross-process SQLite lease then caps concurrent AGY jobs across all server instances.
+3. `agy` runs in a **fresh empty temp directory** with a minimal environment. The prompt is sent over **stdin** as stream-json, never in argv. `--settings` pins, for that run only: default mode, `toolPermission: strict`, `useG1Credits: false`, and deny rules for shell, file read/write, MCP and URL actions. The global AGY settings are never modified.
+4. A result counts as success only with exit 0, a terminal `SUCCESS`, a non-empty answer, and `init.permission_mode == "strict"`. Everything else maps to a normalised error code (table below). Partial text from a timeout or cancellation is never accepted.
+5. The service validates the answer exactly as it does a local model's (schema and evidence checks). Long outputs are stored as artifacts; read them with `get_artifact`. Usage goes into the savings ledger, and the quota snapshot is attached to the result.
+
+## Errors
+
+| Code | When | What to do |
+|---|---|---|
+| `CLI_NOT_INSTALLED` / `UNSUPPORTED_VERSION` | executable missing or outside the verified range | install or upgrade, re-run the G0 probes, then widen `max_version_exclusive` |
+| `AUTH_REQUIRED` | no cached Google login | run `agy` interactively once |
+| `BILLING_POLICY_UNVERIFIED` | overage not attested, or the CLI mentioned AI credits | check the account setting; a credit prompt blocks the provider until restart |
+| `QUOTA_EXHAUSTED` | a Gemini bucket is at 0, a "usage limit" error, or the unknown-quota guard is used up | work is deferred; nothing retries until the reset time or cooldown passes |
+| `RATE_LIMITED` | 429 / rate limit | 60 s cooldown; no burst retries |
+| `APPROVAL_REQUIRED` | the worker attempted denied tools and produced no answer | rephrase as an answer-only task; permissions are never relaxed |
+| `UNSAFE_CONFIGURATION` | the effective permission mode was not the pinned `strict` | the result is discarded; investigate AGY settings |
+| `TIMEOUT` / `CANCELLED` | deadline reached, or the caller cancelled | the process tree is killed and partial output discarded |
+| `BAD_OUTPUT` | safety-filter block, no terminal result, duplicate results, output over the byte cap | not retried on the same input |
+
+## Claude Code orchestration rule (copy into your instructions)
+
+```text
+You are the planner, scheduler, integrator and reviewer.
+After planning, delegate eligible coding, tests, debugging, analysis and docs
+to AGY via the multi-agent-delegate tools (allow_remote=true, provider="agy",
+session_id=<this session>). Prefer independent bounded tasks.
+Do not implement delegated tasks yourself unless necessary to integrate,
+fix a critical issue or respond to an authorized escalation.
+Pass only approved files and the minimum useful context.
+Request concise outputs, patches and test evidence, not entire transcripts;
+fetch long outputs with get_artifact.
+Use submit_task + job_status for parallel jobs with non-overlapping write scopes;
+use delegate_batch dependency_ids for ordered work.
+Validate artifacts and integrate only verified changes.
+At session wrap-up call get_token_savings(scope="session", session_id=...,
+worker_kind="all") and report local vs AGY totals separately.
+On QUOTA_EXHAUSTED stop dispatching AGY and report blocked jobs.
+Do not switch providers, enable paid credits, or burn the Claude work window
+on automatic fallback. Ask before changing the provider/billing policy.
+```
+
+## Token savings (`get_token_savings`)
+
+`get_token_savings` reads only from the local ledger: no model calls and no network access, and it works with AGY disabled.
+
+- **Worker tokens** are measured as reported by the provider. Unknown counts stay null and are never shown as 0.
+- **Claude overhead** is caller-supplied (`claude_overhead_tokens`) or estimated from MCP request and response size. The estimated value is partial.
+- **Estimated net savings** = an owner-loaded direct-Claude baseline (per task type and size bucket) minus attributed overhead, including the overhead of tasks that never succeeded. Negative values are kept. With no baseline loaded, this is null.
+
+Local workers and AGY are reported as separate rows. `worker_kind="gemini"` covers AGY plus any historical `gemini_cli` records. None of these figures are billing data or remaining Claude quota.
 
 ## G0 capability matrix: agy 1.5.25, Windows 11 23H2 (build 22631), Google AI Pro, 2026-12-05
 
@@ -24,3 +127,14 @@ All behaviour below comes from live probes, each run in an empty temp directory 
 | Quota cost | About 10 small probe runs (about 10–14K input tokens each, mostly AGY's own system prompt) took the Gemini 5h and weekly buckets from 100% to 98%. | Expect roughly 0.2% of the weekly limit per small job. The base input cost is about 10K tokens per run. |
 | Billing | `useG1Credits` (AI credits after quota) defaults to false and is pinned `false` per run. The account-level **AI Credit Overages** setting (Never/Always) is **not visible** from the CLI. | The owner must confirm it in config (`overage_policy_attested = "never"` plus a date). Dispatch is blocked without that. |
 | Auth failure | Not probed (it would need a logout). Docs: a headless run with no cached login "exits with an `authentication required` error". | Match the text and return AUTH_REQUIRED. The fixture is synthetic. |
+
+## Known limitations
+
+- **No OS containment on Windows.** Safety rests on AGY's own pinned deny rules plus an empty working directory and stdin-only input. That is enough for answer-only P0. It is **not** enough to let AGY edit files, so P1 returns diffs for the independent validator instead.
+- **`search_web` cannot be denied.** See the matrix above.
+- **Overage is attested, not verified.** The account-level setting is invisible to the CLI.
+- **Per-run quota is unknown.** AGY reports a fraction per window, not tokens. The unknown-quota guard (`unknown_quota_job_cap`) is a local limit, not a vendor allowance. Activity outside this server (the AGY app, the CLI used by hand) uses the same quota.
+- **Usage on failure is unknown.** Timeouts, filter blocks and errors report zero tokens, which the ledger records as unknown.
+- **Base cost per job.** AGY adds about 10K input tokens of its own system prompt to every job, so many tiny jobs use quota inefficiently. Batch small questions into one task.
+- **Savings report speed.** p95 is about 0.6–0.75 s over 100k synthetic attempts on the dev machine (target 100 ms not met). Typical ledgers are orders of magnitude smaller.
+- **MCP stdio coverage.** The MCP stdio transport is tested end to end with the fake service (T12). The AGY path is tested end to end in-process through `build_service` and the MCP tool layer (`tests/integration/test_agy_worker.py`).

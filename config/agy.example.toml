@@ -1,0 +1,52 @@
+# Example: Antigravity CLI (agy) as a remote worker next to local Ollama.
+# Copy the parts you need into %APPDATA%\multi_agent_delegate\config.toml (Windows) or
+# ~/.config/multi_agent_delegate/config.toml. See docs/agy.md for what each switch does.
+
+# Opt-in 1 of 4: server-wide permission for remote workers.
+allow_remote = true
+default_workspace = "projects"
+timezone = "America/New_York"          # calendar buckets in get_token_savings
+
+# Local-only workspace: never sent to remote workers.
+[[workspaces]]
+id = "projects"
+root = 'F:\self_taught\_code\__projects'
+trusted = false
+
+# Opt-in 2 of 4: a workspace the owner approved for remote use (public repo).
+[[workspaces]]
+id = "mad"
+root = 'F:\self_taught\_code\__projects\multi_agent_delegate'
+trusted = false
+allow_remote = true
+# remote_deny_patterns defaults exclude .agents/, .gemini/, .claude/, CLAUDE.md, AGENTS.md, GEMINI.md,
+# mcp_config.json, .vscode/, .github/ ... Override only deliberately.
+
+[[providers]]
+id = "ollama"
+kind = "ollama"
+base_url = "http://127.0.0.1:11434"
+server_parallel = 4
+
+# Opt-in 3 of 4: the provider itself (enabled defaults to true once the table exists).
+[[providers]]
+id = "agy"
+kind = "agy"
+remote = true                          # required for kind = "agy"
+enabled = true
+
+[providers.agy]
+executable = 'C:\Users\you\AppData\Local\agy\bin\agy.exe'   # absolute; never resolved via PATH
+# Exact slugs from `agy models`, cheapest first (= routing rank). Gemini only; Claude/GPT slugs are refused.
+allowed_models = ["gemini-4-hydrogen-low", "gemini-4-hydrogen-medium", "gemini-4-neon-high"]
+# The CLI cannot show the account's "AI Credit Overages" setting: confirm it is Never, then attest here.
+overage_policy_attested = "never"
+overage_attested_on = "2026-12-05"
+max_concurrency = 1                    # raise to 2 only after measuring throttling
+max_task_seconds = 600
+unknown_quota_job_cap = 20             # local guard when quota cannot be observed, not a vendor allowance
+quota_unknown_cooldown_seconds = 900
+min_remaining_fraction = 0.0           # stop dispatching when a Gemini window reaches this fraction
+# allow_paid_overage and enable_continuation exist only as `false`; any other value is a config error.
+
+# Opt-in 4 of 4 is per request: allow_remote = true (and provider = "agy" to pin the worker).

@@ -20,6 +20,12 @@ Windows 11 + RTX 3070 Ti (8 GB) is the tested target. See [PROGRESS.md](PROGRESS
 per-requirement evidence, gate status and measured benchmark results, and
 [docs/LIMITATIONS.md](docs/LIMITATIONS.md) before relying on it.
 
+**Cloud worker (opt-in): Antigravity CLI (`agy`).** Claude can also delegate answer and read-only jobs
+to AGY on the owner's Google AI Pro subscription. This needs four separate opt-ins: the provider, the
+config's `allow_remote`, the workspace's `allow_remote`, and the request's `allow_remote`. Paid AI credits
+are never used, and there is no silent fallback between local and cloud. Setup, the verified CLI
+behaviour, the Claude orchestration rule and known limitations are in [docs/agy.md](docs/agy.md).
+
 ## Install (Windows)
 
 1. Install [uv](https://docs.astral.sh/uv/) and [Ollama](https://ollama.com), then pull at least
@@ -68,6 +74,14 @@ per-requirement evidence, gate status and measured benchmark results, and
 | `propose_patch(paths, instruction)` | Unified diff with base hashes; optionally validated in a temp copy |
 | `delegate_task(request)` / `delegate_batch(tasks)` | Generic task / DAG of tasks |
 | `list_models`, `get_usage_stats`, `job_status`, `cancel_job` | Introspection and control |
+| `submit_task(request)` | Start a task in the background; poll `job_status` (returns the result when done) |
+| `get_artifact(artifact_id, offset)` | Page through a full output too large for one response |
+| `list_providers`, `provider_health` | Workers, remote/billing policy, CLI version, quota per window |
+| `get_token_savings(scope, session_id, worker_kind, ...)` | Measured worker tokens (local vs AGY), Claude overhead, *estimated* net savings |
+
+The convenience tools take optional `allow_remote`, `provider` and `session_id` parameters.
+`delegate_task` and `submit_task` accept `idempotency_key`: a repeated key returns the stored result
+and does not run the task again.
 
 Responses are bounded (default ~2,000 tokens). Structured payloads are never cut mid-way: if one
 does not fit it is omitted with an explicit warning.
@@ -79,8 +93,10 @@ does not fit it is omitted with an explicit warning.
 - **Validation profiles**: configured commands (argv, no shell) that may run *only* in workspaces
   marked `trusted = true`, against a temporary copy with the patch applied. This executes
   repository code with your user rights; a temp copy is **not** a sandbox.
-- **Remote endpoints**: need `remote = true` on the provider, `allow_remote = true` in the config,
-  **and** `allow_remote` on the request. There is no automatic cloud fallback.
+- **Remote endpoints / AGY**: need `remote = true` on the provider, `allow_remote = true` in the
+  config, `allow_remote = true` on the workspace **and** `allow_remote` on the request. There is no
+  automatic cloud fallback, and promotion never crosses between local and remote providers.
+  Remote-bound requests never stage agent or tool config files (`remote_deny_patterns`).
 - **Storage**: SQLite (WAL) under `%LOCALAPPDATA%\multi_agent_delegate`. Metadata and metrics only by
   default; result content is cached only with `storage.store_content = true`.
 

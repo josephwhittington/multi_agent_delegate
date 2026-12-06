@@ -169,3 +169,14 @@ def test_result_carries_quota_and_artifacts() -> None:
     )
     assert res.quota is not None
     assert res.artifact_refs == ("a1",)
+
+
+def test_shipped_agy_example_config_is_valid() -> None:
+    from pathlib import Path
+
+    text = (Path(__file__).resolve().parents[2] / "config" / "agy.example.toml").read_text(encoding="utf-8")
+    cfg = parse_config_text(text)
+    agy = next(p for p in cfg.providers if p.kind == "agy")
+    assert agy.agy is not None
+    assert agy.agy.allow_paid_overage is False
+    assert [w.id for w in cfg.workspaces if w.allow_remote] == ["mad"]

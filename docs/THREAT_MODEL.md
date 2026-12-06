@@ -25,6 +25,11 @@ processes, network); the integrity of what Claude is told (results must not be f
 | Command execution from model text | Commands only from configured profiles; argv, no shell; sanitised env; timeout kills process tree; untrusted workspaces never execute | T08 tests; e2e `test_flow_E_untrusted_workspace_never_executes` |
 | Data exfiltration to the network | Only provider HTTP client; non-loopback refused unless provider `remote` + config + request all allow | T10 (8 flag combinations), e2e remote test |
 | Resource exhaustion | Bounded queue, slot and VRAM admission, deadlines, output caps, batch ≤ 64 nodes | T01–T04, T14 |
+| AGY: unapproved upload to Google | Four opt-ins (provider, config, workspace, request) before any content is staged; agent/tool config never staged for remote | `tests/integration/test_agy_worker.py::test_T05_*`, `test_T14_*` (secrets, `.agents/` excluded) |
+| AGY: worker acts on the machine (shell, writes, MCP, URLs) | Empty temp CWD; prompt via stdin only; per-run `--settings` with `toolPermission: strict` and deny rules; result discarded unless `permission_mode == strict` | G0 live probes (docs/agy.md); `tests/unit/providers/test_agy.py` T19/T20 |
+| AGY: paid usage | `allow_paid_overage` cannot be true; `useG1Credits: false` pinned per run; dispatch blocked until overage policy attested; any credit mention blocks the provider | T04/T11 in `test_agy.py` |
+| AGY: retry storm / quota burn | Admission from `agy usage --json`; cooldown on quota/rate errors; unknown-quota job guard; cross-process SQLite leases | T09/T10/T22 in `test_agy.py`, `tests/integration/storage/test_agent_tables.py` |
+| AGY: orphaned CLI process | Shared process runner: Job Object + taskkill tree kill on timeout/cancel/task cancel; lease kept (slot quarantined) if the kill is unconfirmed | `tests/unit/process/test_runner.py`, `test_T07_cancel_kills_cli_process` |
 
 ## Residual risks (accepted, documented)
 - **Not a sandbox.** Trusted validation profiles run repository code with the user's rights.
@@ -38,3 +43,6 @@ processes, network); the integrity of what Claude is told (results must not be f
   not redacted beyond path replacement.
 - **Results reach Claude.** Local inference does not keep results local: everything returned
   enters the MCP client's context.
+- **AGY is not OS-contained on Windows.** Deny rules come from AGY itself; `search_web` cannot be
+  denied (a query derived from prompt content may reach Google Search). The account's AI Credit
+  Overages setting is attested by the owner, not verified. See docs/agy.md.

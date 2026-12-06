@@ -47,6 +47,25 @@ Status legend: ⬜ not started · 🟨 in progress · ✅ gate passed (evidence 
 | T14 overload retry, expiry | W3/W8 | tests/unit/scheduling/test_scheduler.py::test_T14_* + tests/integration/service/test_batch_retry_cancel.py::test_T14_* | ✅ |
 | T15 live Ollama Qwen 4B | W1/live | tests/integration/providers/test_live_ollama.py (-m live) | ✅ 1 sample: Ollama 0.40.21, qwen3:4b Q4_K_M, size_vram==size (gpu_fraction 1.0), ~147 tok/s single request, 2048 ctx. One sample, not a benchmark. |
 
+## AGY worker milestone (spec "Google Antigravity CLI Integration" v2.0) — branch `agy-p0`
+
+Scope decided by the owner (2026-12-05): Gemini models only. P0 is built by Claude, one slice at a time. P1 will be built with AGY as the worker. Live runs stay small and capped.
+
+| Gate | Status | Evidence |
+|---|---|---|
+| G0 subscription path | ✅ | 2026-12-05: agy 1.5.25 on Windows, signed in, `agy usage` shows the Gemini/Claude pools. About 12 live probes in empty temp directories covered: READY smoke, stdin stream-json, timeout, bad model, content filter, soft deny, and pinned deny rules (write, shell, URL and out-of-workspace read all denied). Fixtures and capability matrix: docs/agy.md. Gemini 5h and weekly windows went from 100% to 98%. |
+| G1 contracts | ✅ | Additive only: AgySpec, WorkspaceSpec.allow_remote and remote_deny_patterns, new TaskRequest fields, Usage thinking/total, QuotaObservation, new error codes, ledger/report models, Store-optional LedgerStore and SlotLeaser protocols. Schemas regenerated. |
+| G2 adapter | ✅ | `providers/agy.py`. 45 tests against a fake CLI that replays the real 1.5.25 fixtures (T01–T04, T09, T11, T18–T22). |
+| G3 process runner | ✅ | `process/runner.py` (stdin, separate stdout/stderr, head cap that fails on overflow, tree kill on timeout, cancel and task cancel). The validation runner now uses it. 14 new tests plus the existing 306 validation tests pass. |
+| G4 staging/policy | ✅ (P0) | Same context filters as local runs, plus remote-only deny patterns for agent and tool config. Four separate remote opt-ins are required. No promotion across local and remote. The e2e tests show secrets, `.agents/` and `.env` never reach the CLI's stdin. |
+| G5 quota/admission | ✅ | Billing must be attested. Quota is read from `agy usage --json`. Cooldowns apply on quota and rate limits, and an unknown-quota guard backs them up. Cross-process SQLite leases reclaim slots after expiry or when the holding process dies. Two store instances racing for a slot is tested. |
+| G6 MCP surface | ✅ | New tools: `submit_task`, `get_artifact`, `list_providers`, `provider_health`, `get_token_savings` (17 total). Convenience tools gain `allow_remote`, `provider` and `session_id`. Idempotency keys added. `tests/integration/test_agy_worker.py` runs end to end through the real `build_service`, SQLite and MCP tool layer with the fake CLI. |
+| G8 savings ledger | ✅ (target missed) | S01–S09 pass. S09 measured p95 at about 0.6–0.75 s for 100k attempts on the dev machine. The 100 ms target is **not met**; recorded rather than claimed (DECISIONS #19). |
+| G7 integration/live | 🟨 | Offline suite green (see log). Coverage: overall 97%; agy/savings/runner/builder 94% combined, enforced in CI at ≥90%. **T16 live through the real MCP server is not run yet**: it needs the owner's AI Credit Overages attestation. T17 (live patch proposal) belongs to P1. |
+
+Not built in P0: patch proposals applied by AGY (P1; Windows has no verified containment, so AGY will return diffs for the independent validator), concurrency above 1, and benchmark corpus runs on AGY.
+
+
 ## Environment
 - Windows 11 Pro, RTX 3070 Ti 8 GB, NVIDIA driver 610.88
 - uv 0.13.13, CPython 3.12.16
@@ -87,3 +106,4 @@ Status legend: ⬜ not started · 🟨 in progress · ✅ gate passed (evidence 
 - 2026-12-05 Repo published (user) at github.com/josephwhittington/multi_agent_delegate. First CI run 47572178312 on 3f3da6f: windows-latest ✅; ubuntu-latest ❌ 2 failed / 1384 passed / 17 skipped. Both test bugs, not product bugs: T12 closed the subprocess stdin then called communicate() (POSIX flushes stdin first → ValueError); T08 wrote the decoy `./python` without the executable bit (POSIX resolver correctly requires X_OK). Fixed both tests; local Windows gates green. Linux rerun pending.
 - 2026-12-05 CI run 47583409344 on d2066e3: ubuntu-latest ✅ 1386 passed / 17 skipped / 1 deselected (all skips are Windows-only features: drive letters, junctions, 8.3 names, cmd/PowerShell snippets, case-insensitive FS); windows-latest ✅. The POSIX process-tree kill path (T08) now runs and passes on Linux. Clean install (G5): fresh clone from GitHub at d2066e3 → `uv sync --locked` OK, pytest 1402 passed / 1 skipped / 1 deselected, `doctor` OK.
 - 2026-12-05 Workspace added (user: "anything in the folder it's running in"): `projects` = F:\self_taught\_code\__projects, untrusted, default. The server cannot follow Claude Code's current folder (workspaces are fixed paths). Live smoke through build_service: explain gen_schemas.py → succeeded, correct (qwen2.5-coder:3b); `.env` withheld with warning, but the model still wrote an explanation of the unseen file and status was succeeded; `../../secret.txt` rejected at request validation. Tracker rows T09/T10/T14 corrected (service tests existed since W8), W9 and G1 → 🟨.
+- 2026-12-05 — AGY P0 on branch agy-p0: G0 live probes, contracts, process runner, AGY adapter, storage v3 (leases, quota, idempotency, artifacts, savings ledger), service + MCP tools, docs. Offline: ruff 0, format 0, mypy 0, schemas 0, pytest 1515 passed / 1 skipped / 2 live deselected; coverage 97%. T16 live pending owner attestation.

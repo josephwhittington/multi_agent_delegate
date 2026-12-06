@@ -15,3 +15,10 @@
 | 11 | 2026-12-05 | Global slots default 2 even though `OLLAMA_NUM_PARALLEL=4` on the target machine | Spec §5: start at two, raise only on benchmark evidence |
 | 12 | 2026-12-05 | `mcp` 2.3.0 `MCPServer` (formerly FastMCP) | Locked SDK renamed the class; `mcp.server.fastmcp` now raises on import |
 | 13 | 2026-12-05 | Ollama `think: false` by default (`ProviderSpec.think`, tri-state string because TOML has no null) | Measured: qwen3:4b/qwen3.5:4b spent all 1024 output tokens on hidden reasoning and returned empty content; with thinking off both returned valid JSON in 119/432 tokens. Larger budgets were rejected as the default: the reasoning costs ~7–9 s per 1024 tokens and still may not finish |
+| 14 | 2026-12-05 | AGY is a `Provider` kind (answer-only P0) behind the existing pipeline, not a separate agent stack | Reuses context filtering, parser, validator, routing and telemetry unchanged; the AGY-specific parts (process, quota, billing) sit behind `generate()` |
+| 15 | 2026-12-05 | AGY prompt over stdin (stream-json), pinned `--settings`, no `--mode` | G0: `--mode default` does not exist; `--settings` is per-run and never saved; `-p` needs an argument and stdin stream-json works |
+| 16 | 2026-12-05 | Gemini models only; Claude-via-AGY slugs rejected by config | Owner decision: keep the Claude pool for Claude Code; Gemini quota is separate |
+| 17 | 2026-12-05 | Workspace-level `allow_remote` added as a fourth opt-in | Spec §7 "approved path/data scope"; the existing workspace covers all of __projects |
+| 18 | 2026-12-05 | No promotion across local and remote providers | Spec: no silent provider fallback; AGY failure must not silently become a local answer or vice versa |
+| 19 | 2026-12-05 | Savings ledger aggregated in SQL per logical task; per-run semantics kept although p95 misses 100 ms at 100k rows | Correctness (half-open ranges, logical-task dedupe) over speed; incremental rollup is the known path if ever needed |
+| 20 | 2026-12-05 | `tzdata` runtime dependency | `zoneinfo` has no system database on Windows; reports use America/New_York calendar buckets |
