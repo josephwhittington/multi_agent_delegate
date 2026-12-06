@@ -15,12 +15,13 @@ PKG = ROOT / "src" / "multi_agent_delegate"
 #: module -> multi_agent_delegate subpackages it may import (besides itself).
 ALLOWED: dict[str, set[str]] = {
     "contracts": set(),
-    "providers": {"contracts"},
+    "process": {"contracts"},
+    "providers": {"contracts", "process"},
     "context": {"contracts"},
     "scheduling": {"contracts"},
-    "validation": {"contracts"},
+    "validation": {"contracts", "process"},
     "storage": {"contracts"},
-    "service": {"contracts", "providers", "context", "scheduling", "validation", "storage"},
+    "service": {"contracts", "providers", "context", "scheduling", "validation", "storage", "process"},
     "mcp_server": {"contracts", "service"},
     "cli": {"contracts", "service"},
 }
