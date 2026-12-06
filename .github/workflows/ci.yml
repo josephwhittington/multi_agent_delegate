@@ -33,5 +33,7 @@ jobs:
         shell: bash
         run: |
           uv run coverage report --fail-under=90 > /dev/null
-          uv run coverage report --fail-under=90 \
-            --include="*/providers/agy.py,*/storage/savings.py,*/process/runner.py,*/context/builder.py"
+          # process/runner.py is about half Windows Job Object code, so it is gated on Windows only.
+          inc="*/providers/agy.py,*/storage/savings.py,*/context/builder.py"
+          if [ "$RUNNER_OS" = "Windows" ]; then inc="$inc,*/process/runner.py"; fi
+          uv run coverage report --fail-under=90 --include="$inc"
