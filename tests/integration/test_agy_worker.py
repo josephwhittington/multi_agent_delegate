@@ -306,3 +306,30 @@ async def test_agy_gets_its_declared_context_not_the_unknown_model_cap(stack: Ca
     assert not err, out
     assert out["status"] == "succeeded", out
     assert record.exists()
+
+
+async def test_agy_max_concurrency_two_runs_two_and_queues_the_third(stack: Callable[..., Any]) -> None:
+    """P1-2: pool caps for AGY come from agy.max_concurrency (they were clamped to server_parallel=1)."""
+    _svc, server, _ = await stack("hang", max_concurrency=2)
+    request = {
+        "task_type": "summarize",
+        "prompt": "x",
+        "relative_paths": ["src/calc.py"],
+        "allow_remote": True,
+        "allowed_providers": ["agy"],
+    }
+    ids = []
+    for _ in range(3):
+        _err, sub = await call(server, "submit_task", {"request": request})
+        ids.append(sub["job_id"])
+    states: list[str] = []
+    for _ in range(300):
+        states = [(await call(server, "job_status", {"job_id": j}))[1]["status"] for j in ids]
+        if states.count("running") == 2:
+            break
+        await asyncio.sleep(0.05)
+    assert sorted(states) == ["queued", "running", "running"], states
+    for j in ids:
+        await call(server, "cancel_job", {"job_id": j})
+    final = [(await _poll(server, j))["status"] for j in ids]
+    assert final == ["cancelled"] * 3, final

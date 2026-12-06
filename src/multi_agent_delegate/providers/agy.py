@@ -507,8 +507,7 @@ class AgyProvider:
         if self._quota is not None:
             self._quota = self._quota.model_copy(update={"state": "cooldown", "cooldown_until": self._cooldown_until})
 
-    async def admission_check(self) -> QuotaObservation:
-        """Raise unless a job may be dispatched now. Never spends quota."""
+    def _pre_quota_gate(self) -> None:
         if self._quarantined:
             raise DelegateError(ErrorCode.OVERLOADED, f"{self.provider_id}: a worker process could not be stopped")
         if self._billing_blocked:
@@ -516,6 +515,23 @@ class AgyProvider:
                 ErrorCode.BILLING_POLICY_UNVERIFIED,
                 f"{self.provider_id}: stopped after the CLI mentioned AI credits; review billing, then restart",
             )
+
+    def _cooldown_gate(self) -> None:
+        now = self._clock.now()
+        if self._cooldown_until > now:
+            raise DelegateError(
+                ErrorCode.RATE_LIMITED if self._cooldown_source == "rate" else ErrorCode.QUOTA_EXHAUSTED,
+                f"{self.provider_id}: cooling down for {int(self._cooldown_until - now)} s",
+                retryable=False,
+            )
+
+    def _dispatch_gate(self) -> None:
+        self._pre_quota_gate()
+        self._cooldown_gate()
+
+    async def admission_check(self) -> QuotaObservation:
+        """Raise unless a job may be dispatched now. Never spends quota."""
+        self._pre_quota_gate()
         if not self.billing_verified():
             raise DelegateError(
                 ErrorCode.BILLING_POLICY_UNVERIFIED,
@@ -531,12 +547,7 @@ class AgyProvider:
             )
         if obs.state == "exhausted":
             raise DelegateError(ErrorCode.QUOTA_EXHAUSTED, f"{self.provider_id}: Gemini quota exhausted until reset")
-        if self._cooldown_until > now:
-            raise DelegateError(
-                ErrorCode.RATE_LIMITED if self._cooldown_source == "rate" else ErrorCode.QUOTA_EXHAUSTED,
-                f"{self.provider_id}: cooling down for {int(self._cooldown_until - now)} s",
-                retryable=False,
-            )
+        self._cooldown_gate()
         if obs.state == "unknown" and self._jobs_since_known_quota >= self._cfg.unknown_quota_job_cap:
             self._set_cooldown(now + self._cfg.quota_unknown_cooldown_seconds, "unknown")
             raise DelegateError(
@@ -613,6 +624,7 @@ class AgyProvider:
         release = True
         try:
             async with self._local_lock:
+                self._dispatch_gate()
                 self._jobs_since_known_quota += 1
                 run, outcome = await self._run(request, cancellation)
             if not run.kill_confirmed:  # pragma: no cover - needs an unkillable child

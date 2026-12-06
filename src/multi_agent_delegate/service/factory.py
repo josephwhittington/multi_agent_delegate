@@ -65,9 +65,10 @@ def _pool_limits(config: AppConfig, profiles: list[ModelProfile]) -> tuple[dict[
     """Per-pool slot caps and resident-weight VRAM, keyed ``provider_id/model_id``.
 
     A pool never gets more slots than the provider daemon serves in parallel (``server_parallel``
-    mirrors OLLAMA_NUM_PARALLEL; we cannot change it from here).
+    mirrors OLLAMA_NUM_PARALLEL; we cannot change it from here). AGY has no daemon: its limit is
+    ``agy.max_concurrency``, which the adapter also enforces across processes with a lease.
     """
-    parallel = {p.id: p.server_parallel for p in config.providers}
+    parallel = {p.id: (p.agy.max_concurrency if p.agy is not None else p.server_parallel) for p in config.providers}
     caps: dict[str, int] = {}
     weights: dict[str, int] = {}
     for prof in profiles:

@@ -146,6 +146,9 @@ def main() -> None:
         emit(stream("", status="ERROR", extra={"error": "5-hour usage limit reached"}), f"AGY_ERROR: {block}\n", 3)
     if scenario == "rate":
         emit(stream("", status="ERROR", extra={"error": "HTTP 429 Too Many Requests"}), "", 3)
+    if scenario == "slow_rate":
+        time.sleep(1.0)
+        emit(stream("", status="ERROR", extra={"error": "HTTP 429 Too Many Requests"}), "", 3)
     if scenario == "credits":
         emit(stream("", status="ERROR", extra={"error": "Quota reached. Turn on AI credits to continue."}), "", 3)
     if scenario == "cancelled":
