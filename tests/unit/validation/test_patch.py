@@ -467,6 +467,7 @@ class TestCheckPatch:
             "patch_forbidden",
             "patch_containment",
             "patch_base_hashes",
+            "patch_applies",
         ]
 
     def test_patch_hash_overrides_context(self, ws: Path) -> None:

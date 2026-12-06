@@ -322,7 +322,8 @@ class TestPatches:
     async def test_patch_that_does_not_apply(self, validator: OutputValidator) -> None:
         diff = "--- a/src/app.py\n+++ b/src/app.py\n@@ -1 +1 @@\n-def sub(a, b):\n+def mul(a, b):\n"
         r = await run(validator, req(TaskType.PROPOSE_PATCH, validation_profile="check"), PatchOutput(diff=diff))
-        assert set(failing(r)) == {"patch_apply"}
+        # Caught statically by the in-memory dry run, before any temp copy is made or profile runs.
+        assert set(failing(r)) == {"patch_applies"}
         assert not r.repairable
 
     async def test_cancellation_during_profile_cleans_up(

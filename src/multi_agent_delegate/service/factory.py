@@ -6,9 +6,11 @@ This is the only place that knows the concrete classes. Everything else codes ag
 
 from __future__ import annotations
 
+import itertools
 import logging
 import random
-from collections.abc import Sequence
+import secrets
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from multi_agent_delegate.context import WorkspaceContextBuilder
@@ -49,6 +51,14 @@ class _OwnedService(DelegateServiceImpl):
             await super().aclose()
         finally:
             await close_providers(self._owned_providers)
+
+
+def process_job_ids() -> Callable[[], str]:
+    """Job ids unique across server restarts: jobs are persisted, so a per-process ``job-N`` counter
+    would reuse ids from an earlier run and ``job_status`` could return that run's stale row."""
+    prefix = secrets.token_hex(4)
+    counter = itertools.count(1)
+    return lambda: f"job-{prefix}-{next(counter)}"
 
 
 def _pool_limits(config: AppConfig, profiles: list[ModelProfile]) -> tuple[dict[str, int], dict[str, int]]:
@@ -123,7 +133,9 @@ async def build_service(
         validator = OutputValidator(config, workspace_root, clock=clock)
 
         def scheduler_factory(worker: WorkerCallback, estimator: ResourceEstimator) -> Scheduler:
-            return AsyncScheduler(worker, estimator, config.scheduler, clock, caps, pool_base_vram=weights)
+            return AsyncScheduler(
+                worker, estimator, config.scheduler, clock, caps, pool_base_vram=weights, id_factory=process_job_ids()
+            )
 
         return _OwnedService(
             owned_providers=providers if owned else [],

@@ -257,3 +257,52 @@ async def test_provider_tools(stack: Callable[..., Any]) -> None:
     assert h["healthy"] is True
     assert h["version"] == "1.5.25"
     assert h["quota"]["buckets"][0]["remaining_fraction"] == 1.0
+
+
+async def _poll(server: Any, job_id: str) -> dict[str, Any]:
+    st: dict[str, Any] = {}
+    for _ in range(200):
+        _err, st = await call(server, "job_status", {"job_id": job_id})
+        if st.get("status") in ("succeeded", "failed", "needs_escalation", "cancelled"):
+            break
+        await asyncio.sleep(0.05)
+    return st
+
+
+async def test_job_ids_unique_across_server_restarts(stack: Callable[..., Any]) -> None:
+    """Jobs persist in SQLite; a restarted server must not reuse job-1 and serve the old run's row."""
+    request = {
+        "task_type": "summarize",
+        "prompt": "x",
+        "relative_paths": ["src/calc.py"],
+        "allow_remote": True,
+        "allowed_providers": ["agy"],
+    }
+    svc1, server1, _ = await stack()
+    _err, first = await call(server1, "submit_task", {"request": request})
+    assert (await _poll(server1, first["job_id"]))["status"] == "succeeded"
+    await svc1.aclose()
+    _svc2, server2, _ = await stack()  # same storage path: a restart
+    _err, second = await call(server2, "submit_task", {"request": request})
+    assert second["job_id"] != first["job_id"]
+    st = await _poll(server2, second["job_id"])
+    assert st["task_id"] == second["task_id"]
+    assert st["status"] == "succeeded"
+
+
+async def test_agy_gets_its_declared_context_not_the_unknown_model_cap(stack: Callable[..., Any]) -> None:
+    """Regression: discovered AGY models were clamped to 4096 tokens, so this failed CONTEXT_OVERFLOW."""
+    _svc, server, record = await stack()
+    request = {
+        "task_type": "summarize",
+        "prompt": "x",
+        "relative_paths": ["src/calc.py"],
+        "allow_remote": True,
+        "allowed_providers": ["agy"],
+        "context_tokens": 40000,
+        "max_output_tokens": 8000,
+    }
+    err, out = await call(server, "delegate_task", {"request": request})
+    assert not err, out
+    assert out["status"] == "succeeded", out
+    assert record.exists()

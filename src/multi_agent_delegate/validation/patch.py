@@ -58,6 +58,7 @@ __all__ = [
     "check_overlap",
     "check_patch",
     "containment_problems",
+    "dry_run_problems",
     "has_binary_markers",
     "limit_problems",
     "parse_unified_diff",
@@ -677,7 +678,7 @@ def check_patch(
     ``base_hashes`` supplements ``patch.expected_hashes`` (e.g. the hashes of the context the model
     was shown); when both name a file the patch's own value must still match the current bytes.
     Check names: patch_size, patch_binary, patch_parse, patch_limits, patch_paths, patch_forbidden,
-    patch_containment, patch_base_hashes.
+    patch_containment, patch_base_hashes, patch_applies.
     """
     limits = limits or PatchLimits()
     size = len(patch.diff.encode("utf-8", "surrogatepass"))
@@ -705,7 +706,11 @@ def check_patch(
         return PatchCheckResult(parsed, tuple(checks))
     merged = dict(base_hashes or {})
     merged.update(patch.expected_hashes)
-    checks.append(_check("patch_base_hashes", base_hash_problems(parsed, root, merged)))
+    base_check = _check("patch_base_hashes", base_hash_problems(parsed, root, merged))
+    checks.append(base_check)
+    if not base_check.passed:
+        return PatchCheckResult(parsed, tuple(checks))
+    checks.append(_check("patch_applies", dry_run_problems(parsed, root)))
     return PatchCheckResult(parsed, tuple(checks))
 
 
@@ -866,6 +871,65 @@ def _apply_file(root: Path, f: FilePatch) -> None:
     dst.write_bytes(result.encode("utf-8"))
     if f.rename and dst != src:
         src.unlink()
+
+
+def dry_run_problems(parsed: ParsedPatch, root: Path) -> list[str]:
+    """Replay every file section in memory against the current bytes under ``root`` (read-only:
+    never writes, copies or runs anything) and return one human-readable problem per section that
+    would not apply."""
+    virtual: dict[str, str | None] = {}
+
+    def key(path: str) -> str:
+        return "/".join(_split(path)).casefold()
+
+    def current(rel: str, label: str) -> str | None:
+        k = key(rel)
+        if k in virtual:
+            return virtual[k]
+        p = root / rel
+        return _read_text(p, label) if p.is_file() else None
+
+    problems: list[str] = []
+    for f in parsed.files:
+        label = _show(f.paths[-1])
+        try:
+            if f.binary or any(m is not None and m not in REGULAR_MODES for m in (f.old_mode, f.new_mode)):
+                problems.append(f"refusing binary/non-regular patch for {label}")
+                continue
+            if f.is_new:
+                assert f.new_path is not None
+                if current(f.new_path, label) is not None:
+                    problems.append(f"patch does not apply: {label} already exists")
+                else:
+                    virtual[key(f.new_path)] = _apply_hunks("", f.hunks, label)
+                continue
+            assert f.old_path is not None
+            text = current(f.old_path, label)
+            if text is None:
+                problems.append(f"patch does not apply: {label} is missing")
+                continue
+            result = _apply_hunks(text, f.hunks, label)
+            if f.is_delete:
+                if result:
+                    problems.append(f"patch does not apply: delete of {label} is partial")
+                else:
+                    virtual[key(f.old_path)] = None
+                continue
+            assert f.new_path is not None
+            old_k, new_k = key(f.old_path), key(f.new_path)
+            if (f.rename or f.copy) and new_k != old_k:
+                if current(f.new_path, label) is not None:
+                    problems.append(f"patch does not apply: {label} already exists")
+                else:
+                    virtual[new_k] = result
+                    if f.rename:
+                        virtual[old_k] = None
+            else:
+                virtual[new_k] = result
+        except DelegateError as e:
+            problems.append(e.safe_message)
+            continue
+    return problems
 
 
 def apply_to_copy(
