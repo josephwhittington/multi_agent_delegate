@@ -43,7 +43,7 @@ allowed_models = ["gemini-4-hydrogen-low", "gemini-4-hydrogen-medium", "gemini-4
 # The CLI cannot show the account's "AI Credit Overages" setting: confirm it is Never, then attest here.
 overage_policy_attested = "never"
 overage_attested_on = "2026-12-05"
-max_concurrency = 1                    # raise to 2 only after measuring throttling
+max_concurrency = 2                    # measured 2026-12-05: 2 parallel + 1 queued, no throttling; start at 1 if unsure
 max_task_seconds = 600
 unknown_quota_job_cap = 20             # local guard when quota cannot be observed, not a vendor allowance
 quota_unknown_cooldown_seconds = 900

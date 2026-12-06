@@ -8,7 +8,8 @@ Package: `multi_agent_delegate.validation` (imports only `multi_agent_delegate.c
 |---|---|
 | `JsonOutputParser()` | `contracts.OutputParser`. Raw model text -> typed `TaskOutput`. |
 | `OutputValidator(config: AppConfig, workspace_root: Callable[[str], Path], *, patch_limits=None, clock=None, copy_excludes=DEFAULT_COPY_EXCLUDES, temp_parent=None)` | `contracts.Validator`. |
-| `check_patch(patch, workspace, root, *, base_hashes=None, limits=None) -> PatchCheckResult` | Static, read-only patch safety checks. |
+| `check_patch(patch, workspace, root, *, base_hashes=None, limits=None) -> PatchCheckResult` | Static, read-only patch safety checks, ending with `patch_applies`. |
+| `dry_run_problems(parsed, root) -> list[str]` | In-memory replay of every hunk against the current files (P1-1). Writes, copies and runs nothing. |
 | `check_overlap(patches) -> ValidationCheck` | Flow E: fails if two patches touch the same file. |
 | `apply_to_copy(root, patch, *, excludes, temp_parent, deny, limits) -> Path` / `patched_copy(...)` | Apply a patch to a fresh temp copy. The caller removes it with `remove_tree`. |
 | `parse_unified_diff(text) -> ParsedPatch` / `render_patch(parsed) -> str` | Diff model. |
@@ -50,8 +51,9 @@ JSON semantics apply: booleans are never numbers, and `integer` accepts `1.0`.
 | `evidence_grounded` | yes | Path, `content_sha256` and line range must match `ContextBundle.evidence`. Model confidence or `uncertainty` is never proof. |
 | `patch_parse` | yes | Malformed diff. |
 | `patch_size`, `patch_binary`, `patch_limits`, `patch_paths`, `patch_forbidden`, `patch_containment`, `patch_base_hashes` | **no** | |
+| `patch_applies` | **no** | Runs for **every** patch, trusted workspace or not, once the earlier checks pass: each file section is replayed in memory against the current bytes, and later sections see earlier ones (create then modify, rename then modify, modify after delete). Nothing is written. A diff that does not apply escalates. |
 | `workspace`, `validation_profile`, `workspace_trusted` | **no** | An untrusted workspace with a requested profile fails here. It never executes and never raises. |
-| `patch_apply`, `profile:<name>` | **no** | The patch does not apply, or the tests fail: escalate. |
+| `patch_apply`, `profile:<name>` | **no** | Only with a validation profile on a trusted workspace: the patch is applied to a temp copy and the profile runs there. Since `patch_applies`, a non-applying diff is normally caught before this stage. |
 
 `repairable` is true only if every failing check is in the repairable set.
 

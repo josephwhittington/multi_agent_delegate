@@ -2,7 +2,7 @@
 
 Claude Code plans, splits, reviews and integrates the work. AGY, the Antigravity CLI on the owner's Google AI Pro subscription, does the bounded answer and read-only jobs. It is a **remote** worker: file content leaves the machine and goes to Google. It is never used unless every opt-in below is in place, and it never spends paid AI credits.
 
-**Status: P0 (answer / read-only) is built.** P1 (patch proposals checked by an independent validator, and parallel jobs) comes next and will be done *by AGY* through these tools. On Windows there is no verified OS containment, so AGY never edits files. Patches come back as text diffs, which the existing validator applies to a temporary copy.
+**Status: P0 (answer / read-only) and P1 (patch proposals checked by an independent validator, concurrency 2) are built.** Most of P1 was written *by AGY* through these tools and reviewed by Claude (see PROGRESS.md). On Windows there is no verified OS containment, so AGY never edits files. Patches come back as text diffs. The server checks them statically, including an in-memory dry run that every hunk applies, and only a trusted workspace with a validation profile applies them, to a temporary copy.
 
 ## Setup (once, by the owner)
 
@@ -39,7 +39,7 @@ executable = 'C:\Users\you\AppData\Local\agy\bin\agy.exe'
 allowed_models = ["gemini-4-hydrogen-low", "gemini-4-neon-high"]   # cheapest first; Gemini only
 overage_policy_attested = "never"
 overage_attested_on = "2026-12-05"
-max_concurrency = 1                      # raise to 2 only after measuring throttling
+max_concurrency = 2                      # measured 2026-12-05: 2 parallel + 1 queued, no throttling
 ```
 
 A remote-approved workspace may sit inside a local-only one (for example a `projects` workspace for the
@@ -63,6 +63,12 @@ Pass `provider="agy"` (convenience tools) or `allowed_providers=["agy"]` (reques
 3. `agy` runs in a **fresh empty temp directory** with a minimal environment. The prompt is sent over **stdin** as stream-json, never in argv. `--settings` pins, for that run only: default mode, `toolPermission: strict`, `useG1Credits: false`, and deny rules for shell, file read/write, MCP and URL actions. The global AGY settings are never modified.
 4. A result counts as success only with exit 0, a terminal `SUCCESS`, a non-empty answer, and `init.permission_mode == "strict"`. Everything else maps to a normalised error code (table below). Partial text from a timeout or cancellation is never accepted.
 5. The service validates the answer exactly as it does a local model's (schema and evidence checks). Long outputs are stored as artifacts; read them with `get_artifact`. Usage goes into the savings ledger, and the quota snapshot is attached to the result.
+
+## Patch proposals and parallel jobs (P1)
+
+- `propose_patch` / `generate_tests` with `provider="agy"` return a unified diff, never an edit. Every diff passes the static checks (paths, forbidden files, containment, base hashes) and then `patch_applies`, an in-memory replay of each hunk against the current files. A diff that does not apply escalates; a malformed one gets one repair attempt.
+- Up to `max_concurrency` AGY jobs run at once (the service pool and the cross-process lease both use it). A job queued behind a rate limit, quota error or credit prompt is refused when it reaches the front, without starting the CLI.
+- For parallel patch jobs, use `submit_task` per job with non-overlapping files, then `check_patch_set(job_ids=[...])` before integrating. It keeps the first proposal per file (case-insensitive), rejects later overlapping ones, and re-runs the static checks against the workspace as it is now, so diffs that went stale since they were proposed come back as `invalid`. It never writes anything.
 
 ## Errors
 

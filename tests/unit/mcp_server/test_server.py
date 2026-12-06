@@ -48,7 +48,7 @@ def fake() -> FakeDelegateService:
 async def test_lists_all_tools_with_schemas_and_trust_notes(fake: FakeDelegateService) -> None:
     tools = {t.name: t for t in await build_server(fake, _config()).list_tools()}
     assert set(tools) == set(TOOL_NAMES)
-    assert len(tools) == len(TOOL_NAMES) == 17
+    assert len(tools) == len(TOOL_NAMES) == 18
     for t in tools.values():
         assert t.input_schema["type"] == "object"
         desc = t.description or ""

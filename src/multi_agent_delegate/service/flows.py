@@ -10,7 +10,9 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
+from pathlib import Path
 
+from multi_agent_delegate.contracts.config import WorkspaceSpec
 from multi_agent_delegate.contracts.models import (
     Evidence,
     Finding,
@@ -23,6 +25,7 @@ from multi_agent_delegate.contracts.models import (
     SummaryOutput,
     TaskResult,
 )
+from multi_agent_delegate.validation.patch import PatchCheckResult, check_patch
 
 _SEVERITY_RANK: dict[Severity, int] = {
     Severity.INFO: 0,
@@ -178,23 +181,30 @@ class PatchSet:
 
 
 def collect_disjoint_patches(results: Sequence[TaskResult]) -> PatchSet:
-    """Flow C/E: accept patch proposals in request order; a proposal touching a path already
-    claimed by an earlier accepted proposal is rejected (never merged), so parallel jobs never write
-    the same file."""
+    """Flow C/E: accept patch proposals in request order; a proposal touching a path (compared
+    case-insensitively) already claimed by an earlier accepted proposal is rejected (never merged),
+    so parallel jobs never write the same file."""
     used, skipped = _partition(results, PatchOutput)
     owner: dict[str, str] = {}
     accepted: list[tuple[str, PatchOutput]] = []
     conflicts: list[tuple[str, str, tuple[str, ...]]] = []
     for tid, out in used:
         paths = patch_paths(out.diff)
-        clash = tuple(p for p in paths if p in owner)
+        clash = tuple(p for p in paths if p.casefold() in owner)
         if clash:
-            conflicts.append((tid, owner[clash[0]], clash))
+            conflicts.append((tid, owner[clash[0].casefold()], clash))
             continue
         for p in paths:
-            owner[p] = tid
+            owner[p.casefold()] = tid
         accepted.append((tid, out))
     return PatchSet(tuple(accepted), tuple(conflicts), tuple(skipped))
+
+
+def recheck_patch(patch: PatchOutput, result: TaskResult, workspace: WorkspaceSpec, root: Path) -> PatchCheckResult:
+    """Re-run every static patch check (read-only) against the workspace as it is now, using the
+    hashes of the context the job was shown, so a diff that went stale since it was proposed fails."""
+    base = {e.path: e.content_sha256 for e in result.evidence}
+    return check_patch(patch, workspace, root, base_hashes=base)
 
 
 __all__ = [
@@ -206,4 +216,5 @@ __all__ = [
     "merge_reviews",
     "merge_summaries",
     "patch_paths",
+    "recheck_patch",
 ]

@@ -6,12 +6,15 @@ Failures are structured error objects with ``is_error=True``; no stack traces re
 
 from __future__ import annotations
 
+import asyncio
 import copy
 import importlib.metadata
 import logging
+import os
 import uuid
 from collections.abc import Awaitable, Callable
 from datetime import datetime
+from pathlib import Path
 from typing import Annotated, Any, Literal
 
 import anyio
@@ -30,6 +33,7 @@ from multi_agent_delegate.contracts.models import (
     WorkerKind,
 )
 from multi_agent_delegate.service import resolve_scope
+from multi_agent_delegate.service.flows import collect_disjoint_patches, patch_paths, recheck_patch
 
 from . import format as fmt
 
@@ -528,6 +532,89 @@ def build_server(service: DelegateService, config: AppConfig) -> MCPServer[Any]:
         return await _guarded("get_artifact", call)
 
     @tool(
+        "check_patch_set",
+        "Check finished patch proposals (by job_id, in priority order) together before integrating: "
+        "rejects proposals that touch a file an earlier one already touches (case-insensitive), and "
+        "re-runs the static patch checks, including that every hunk still applies, against the "
+        "workspace as it is now. Read-only: never writes or applies anything.",
+    )
+    async def check_patch_set(
+        job_ids: Annotated[
+            list[str],
+            Field(
+                min_length=1,
+                max_length=16,
+                description="Job ids of finished propose_patch/generate_tests jobs, highest priority first.",
+            ),
+        ],
+        workspace_id: WorkspaceArg = None,
+    ) -> CallToolResult:
+        async def call() -> str:
+            ws_id = workspace_id or config.default_workspace
+            ws = config.workspace(ws_id) if ws_id else None
+            if ws is None:
+                raise DelegateError(ErrorCode.INVALID_INPUT, "unknown workspace")
+            root = Path(await asyncio.to_thread(os.path.realpath, ws.root))
+            result_fn = getattr(service, "result", None)
+            found = []
+            by_task: dict[str, str] = {}
+            by_task_result = {}
+            skipped: list[dict[str, Any]] = []
+            for jid in dict.fromkeys(raw_id[:128] for raw_id in job_ids):  # dedupe, keep priority order
+                r = await result_fn(jid) if result_fn is not None else None
+                if r is None:
+                    skipped.append({"job_id": jid, "task_id": None, "reason": "unknown or unfinished job"})
+                    continue
+                found.append(r)
+                by_task[r.task_id] = jid
+                by_task_result[r.task_id] = r
+            patch_set = collect_disjoint_patches(found)
+            for tid, status in patch_set.skipped:
+                skipped.append(
+                    {
+                        "job_id": by_task[tid],
+                        "task_id": tid,
+                        "reason": f"not a succeeded patch proposal (status {status.value})",
+                    }
+                )
+            accepted: list[dict[str, Any]] = []
+            invalid: list[dict[str, Any]] = []
+            for tid, out in patch_set.accepted:
+                check = await asyncio.to_thread(recheck_patch, out, by_task_result[tid], ws, root)
+                if check.passed:
+                    accepted.append({"job_id": by_task[tid], "task_id": tid, "paths": list(patch_paths(out.diff))})
+                else:
+                    invalid.append(
+                        {
+                            "job_id": by_task[tid],
+                            "task_id": tid,
+                            "failed_checks": [
+                                {"name": c.name, "detail": c.detail} for c in check.checks if not c.passed
+                            ],
+                        }
+                    )
+            conflicts = [
+                {
+                    "job_id": by_task[tid],
+                    "task_id": tid,
+                    "conflicts_with_job_id": by_task[earlier],
+                    "paths": list(paths),
+                }
+                for tid, earlier, paths in patch_set.conflicts
+            ]
+            return fmt.dumps(
+                {
+                    "workspace_id": ws.id,
+                    "accepted": accepted,
+                    "invalid": invalid,
+                    "conflicts": conflicts,
+                    "skipped": skipped,
+                }
+            )
+
+        return await _guarded("check_patch_set", call)
+
+    @tool(
         "list_providers",
         "Configured workers with kind (local/agy), remote flag, enabled state, allowed models and last "
         "observed quota. Read-only; makes no model calls.",
@@ -662,6 +749,7 @@ TOOL_NAMES = (
     "cancel_job",
     "submit_task",
     "get_artifact",
+    "check_patch_set",
     "list_providers",
     "provider_health",
     "get_token_savings",

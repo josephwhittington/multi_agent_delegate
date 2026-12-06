@@ -76,6 +76,7 @@ behaviour, the Claude orchestration rule and known limitations are in [docs/agy.
 | `list_models`, `get_usage_stats`, `job_status`, `cancel_job` | Introspection and control |
 | `submit_task(request)` | Start a task in the background; poll `job_status` (returns the result when done) |
 | `get_artifact(artifact_id, offset)` | Page through a full output too large for one response |
+| `check_patch_set(job_ids, workspace_id)` | Check finished patch jobs together before integrating: drop overlapping proposals, re-run the static patch checks against the current files (read-only) |
 | `list_providers`, `provider_health` | Workers, remote/billing policy, CLI version, quota per window |
 | `get_token_savings(scope, session_id, worker_kind, ...)` | Measured worker tokens (local vs AGY), Claude overhead, *estimated* net savings |
 

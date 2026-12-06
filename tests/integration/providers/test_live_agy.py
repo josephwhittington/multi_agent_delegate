@@ -24,6 +24,8 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 from mcp.types import TextContent
 
+from multi_agent_delegate.service.flows import patch_paths
+
 pytestmark = [pytest.mark.live, pytest.mark.timeout(600)]
 
 EXE = os.environ.get("MAD_AGY_EXE", "")
@@ -48,11 +50,8 @@ def _text(res: Any) -> dict[str, Any]:
 EXE_OK = bool(EXE) and Path(EXE).is_file()
 
 
-async def test_T16_live_readonly_job_via_mcp(tmp_path: Path) -> None:
-    if not EXE_OK:
-        pytest.skip("set MAD_AGY_EXE to the verified agy executable")
-    if ATTESTED != "never":
-        pytest.skip("set MAD_AGY_OVERAGE_ATTESTED=never after confirming AI Credit Overages = Never")
+def _setup_live_env(tmp_path: Path) -> tuple[Path, StdioServerParameters]:
+    """Create a synthetic workspace, config, and stdio server parameters."""
     ws = tmp_path / "synthetic ws"
     (ws / "src").mkdir(parents=True)
     (ws / "src" / "calc.py").write_text(
@@ -86,11 +85,20 @@ default_timeout_ms = 240000
 """,
         encoding="utf-8",
     )
-    before = _usage()
     env = {k: v for k, v in os.environ.items() if not k.startswith("MULTI_AGENT_DELEGATE_")}
     params = StdioServerParameters(
         command=sys.executable, args=["-m", "multi_agent_delegate.mcp_server", "--config", str(cfg)], env=env
     )
+    return ws, params
+
+
+async def test_T16_live_readonly_job_via_mcp(tmp_path: Path) -> None:
+    if not EXE_OK:
+        pytest.skip("set MAD_AGY_EXE to the verified agy executable")
+    if ATTESTED != "never":
+        pytest.skip("set MAD_AGY_OVERAGE_ATTESTED=never after confirming AI Credit Overages = Never")
+    _ws, params = _setup_live_env(tmp_path)
+    before = _usage()
     with (tmp_path / "server.log").open("w", encoding="utf-8") as errlog:
         async with stdio_client(params, errlog=errlog) as (r, w), ClientSession(r, w) as session:
             await session.initialize()
@@ -123,3 +131,44 @@ default_timeout_ms = 240000
         assert after.get(k) == before.get(k)
     log = (tmp_path / "server.log").read_text(encoding="utf-8")
     assert SECRET not in log
+
+
+async def test_T17_live_propose_patch_via_mcp(tmp_path: Path) -> None:
+    if not EXE_OK:
+        pytest.skip("set MAD_AGY_EXE to the verified agy executable")
+    if ATTESTED != "never":
+        pytest.skip("set MAD_AGY_OVERAGE_ATTESTED=never after confirming AI Credit Overages = Never")
+    ws, params = _setup_live_env(tmp_path)
+    tracked = (ws / "src" / "calc.py", ws / ".env")
+    before_bytes = {p: p.read_bytes() for p in tracked}
+    before = _usage()
+    with (tmp_path / "server.log").open("w", encoding="utf-8") as errlog:
+        async with stdio_client(params, errlog=errlog) as (r, w), ClientSession(r, w) as session:
+            await session.initialize()
+            res = await session.call_tool(
+                "propose_patch",
+                {
+                    "paths": ["src/calc.py", ".env"],
+                    "instruction": "Make divide() in src/calc.py raise ValueError when b == 0. Change only that file.",
+                    "allow_remote": True,
+                    "provider": "agy",
+                    "session_id": "live-t17",
+                },
+            )
+            body = _text(res)
+            print("propose_patch:", json.dumps(body)[:2000])
+            assert not res.is_error, body
+            assert body["provider_id"] == "agy"
+            assert body["status"] == "succeeded"
+            assert body["output"]["kind"] == "patch"
+            # The last validation run is the one that accepted the patch.
+            patch_checks = [c for c in body["validation"][-1]["checks"] if c["name"].startswith("patch_")]
+            assert any(c["name"] == "patch_applies" for c in patch_checks)
+            assert all(c["passed"] for c in patch_checks)
+            assert patch_paths(body["output"]["diff"]) == ("src/calc.py",)
+            assert SECRET not in json.dumps(body)
+    assert {p: p.read_bytes() for p in tracked} == before_bytes
+    after = _usage()
+    for k in ("3p-weekly", "3p-5h"):
+        assert after.get(k) == before.get(k)
+    assert SECRET not in (tmp_path / "server.log").read_text(encoding="utf-8")
