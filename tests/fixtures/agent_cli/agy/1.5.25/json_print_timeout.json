@@ -1,0 +1,6 @@
+{
+  "probe": "timeout",
+  "exit_code": 3,
+  "stdout": "{\"conversation_id\":\"0a249a3c-992a-4058-bd3c-714ec6306178\",\"status\":\"ERROR\",\"response\":\"# The Arteries of the Earth:\",\"error\":\"print timeout after 3s with the turn still in progress; the response is partial\",\"duration_seconds\":0,\"num_turns\":1,\"usage\":{\"input_tokens\":0,\"output_tokens\":0,\"thinking_tokens\":0,\"cache_read_tokens\":0,\"total_tokens\":0},\"finished_reason\":\"print_timeout\"}\n",
+  "stderr": "[agy] print timeout after 3s with turn in progress; returning partial output\nerror: print timeout after 3s with the turn still in progress; the response is partial\nAGY_ERROR: {\"short_error\":\"print timeout after 3s with the turn still in progress; the response is partial\",\"status\":\"DEADLINE_EXCEEDED\",\"retryable\":false,\"reason\":\"print_timeout\"}\n"
+}

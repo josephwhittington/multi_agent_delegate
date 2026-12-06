@@ -171,11 +171,17 @@ class Evidence(_Model):
 
 
 class Usage(_Model):
+    """Provider-reported token counts. ``cached_tokens`` is a subset of ``input_tokens`` and
+    ``thinking_tokens`` a subset of ``output_tokens``; ``total_tokens`` is the provider's own
+    total when it reports one. Never add subsets to their parents again."""
+
     input_tokens: int | None = Field(default=None, ge=0)
     output_tokens: int | None = Field(default=None, ge=0)
     cached_tokens: int | None = Field(default=None, ge=0)
     peak_vram_bytes: int | None = Field(default=None, ge=0)
     token_count_source: TokenCountSource = TokenCountSource.UNAVAILABLE
+    thinking_tokens: int | None = Field(default=None, ge=0)
+    total_tokens: int | None = Field(default=None, ge=0)
 
 
 class Timing(_Model):
@@ -347,6 +353,23 @@ class TaskRequest(_Model):
     #: For extract tasks: the JSON schema the output ``data`` must satisfy.
     output_schema: dict[str, Any] | None = None
     metadata: dict[str, str] = Field(default_factory=dict)
+    #: Opaque id of the orchestrating (Claude) session; groups usage for get_token_savings.
+    orchestrator_session_id: str | None = None
+    #: Reference to an approved direct-Claude calibration case (token-savings baseline).
+    baseline_task_id: str | None = None
+    #: Same key + terminal result = the stored result is returned instead of re-running.
+    idempotency_key: str | None = None
+    #: Route to this provider first; with ``allowed_providers`` it is the only candidate set.
+    preferred_provider: str | None = None
+    #: When set, routing never leaves these providers (no silent local/cloud fallback).
+    allowed_providers: tuple[str, ...] | None = None
+    #: Caller-supplied Claude-side tokens spent on this task (planning, review). Optional.
+    claude_overhead_tokens: int | None = Field(default=None, ge=0)
+
+    @field_validator("orchestrator_session_id", "baseline_task_id", "idempotency_key")
+    @classmethod
+    def _opt_ids(cls, v: str | None) -> str | None:
+        return None if v is None else _check_id(v)
 
     @field_validator("schema_version")
     @classmethod
@@ -383,6 +406,25 @@ class TaskRequest(_Model):
         return self
 
 
+class QuotaBucket(_Model):
+    """One provider-reported quota window (e.g. AGY ``gemini-5h``). Native units only."""
+
+    id: str
+    window: str
+    remaining_fraction: float | None = Field(default=None, ge=0.0, le=1.0)
+    reset_at: float | None = None
+
+
+class QuotaObservation(_Model):
+    provider_id: str
+    state: Literal["available", "unknown", "cooldown", "exhausted", "auth_required", "disabled"]
+    observed_at: float
+    source: Literal["provider", "application"]
+    buckets: tuple[QuotaBucket, ...] = ()
+    cooldown_until: float | None = None
+    detail: str = Field(default="", max_length=500)
+
+
 class TaskResult(_Model):
     schema_version: str = SCHEMA_VERSION
     task_id: str
@@ -402,6 +444,10 @@ class TaskResult(_Model):
     escalation_reason: str | None = None
     error: ErrorInfo | None = None
     cache_hit: bool = False
+    #: Ids of stored artifacts holding output too large for the response (see get_artifact).
+    artifact_refs: tuple[str, ...] = ()
+    #: Quota state observed around a remote-worker run (AGY).
+    quota: QuotaObservation | None = None
 
     @model_validator(mode="after")
     def _consistent(self) -> TaskResult:

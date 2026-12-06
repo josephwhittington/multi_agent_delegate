@@ -173,7 +173,19 @@
         "DEPENDENCY_FAILED",
         "PROVIDER_ERROR",
         "RESOURCE_EXHAUSTED",
-        "STORAGE_ERROR"
+        "STORAGE_ERROR",
+        "CLI_NOT_INSTALLED",
+        "UNSUPPORTED_VERSION",
+        "UNSUPPORTED_AUTH_MODE",
+        "AUTH_REQUIRED",
+        "QUOTA_EXHAUSTED",
+        "RATE_LIMITED",
+        "BILLING_POLICY_UNVERIFIED",
+        "UNSAFE_CONFIGURATION",
+        "APPROVAL_REQUIRED",
+        "PARTIAL_RESULT",
+        "PROCESS_FAILED",
+        "WORKSPACE_CONFLICT"
       ],
       "title": "ErrorCode",
       "type": "string"
@@ -423,6 +435,119 @@
       "title": "PatchOutput",
       "type": "object"
     },
+    "QuotaBucket": {
+      "additionalProperties": false,
+      "description": "One provider-reported quota window (e.g. AGY ``gemini-5h``). Native units only.",
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "remaining_fraction": {
+          "anyOf": [
+            {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Remaining Fraction"
+        },
+        "reset_at": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reset At"
+        },
+        "window": {
+          "title": "Window",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "window"
+      ],
+      "title": "QuotaBucket",
+      "type": "object"
+    },
+    "QuotaObservation": {
+      "additionalProperties": false,
+      "properties": {
+        "buckets": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/QuotaBucket"
+          },
+          "title": "Buckets",
+          "type": "array"
+        },
+        "cooldown_until": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cooldown Until"
+        },
+        "detail": {
+          "default": "",
+          "maxLength": 500,
+          "title": "Detail",
+          "type": "string"
+        },
+        "observed_at": {
+          "title": "Observed At",
+          "type": "number"
+        },
+        "provider_id": {
+          "title": "Provider Id",
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "provider",
+            "application"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "available",
+            "unknown",
+            "cooldown",
+            "exhausted",
+            "auth_required",
+            "disabled"
+          ],
+          "title": "State",
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider_id",
+        "state",
+        "observed_at",
+        "source"
+      ],
+      "title": "QuotaObservation",
+      "type": "object"
+    },
     "ReviewOutput": {
       "additionalProperties": false,
       "properties": {
@@ -582,6 +707,7 @@
     },
     "Usage": {
       "additionalProperties": false,
+      "description": "Provider-reported token counts. ``cached_tokens`` is a subset of ``input_tokens`` and\n``thinking_tokens`` a subset of ``output_tokens``; ``total_tokens`` is the provider's own\ntotal when it reports one. Never add subsets to their parents again.",
       "properties": {
         "cached_tokens": {
           "anyOf": [
@@ -635,9 +761,35 @@
           "default": null,
           "title": "Peak Vram Bytes"
         },
+        "thinking_tokens": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Thinking Tokens"
+        },
         "token_count_source": {
           "$ref": "#/$defs/TokenCountSource",
           "default": "unavailable"
+        },
+        "total_tokens": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Total Tokens"
         }
       },
       "title": "Usage",
@@ -728,6 +880,14 @@
   },
   "additionalProperties": false,
   "properties": {
+    "artifact_refs": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Artifact Refs",
+      "type": "array"
+    },
     "artifacts": {
       "default": [],
       "items": {
@@ -879,6 +1039,17 @@
       ],
       "default": null,
       "title": "Provider Id"
+    },
+    "quota": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/QuotaObservation"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
     "schema_version": {
       "default": "1.0",

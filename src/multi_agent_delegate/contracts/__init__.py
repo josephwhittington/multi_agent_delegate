@@ -1,6 +1,7 @@
 """Shared, frozen contracts. This package must not import any other ``multi_agent_delegate`` module."""
 
 from .config import (
+    AgySpec,
     AppConfig,
     LimitsSpec,
     ProviderSpec,
@@ -32,6 +33,7 @@ __all__ = [
     "DEFAULT_RETRYABLE",
     "SCHEMA_VERSION",
     "SUPPORTED_SCHEMA_VERSIONS",
+    "AgySpec",
     "AppConfig",
     "CancellationToken",
     "Clock",

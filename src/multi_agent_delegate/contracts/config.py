@@ -51,11 +51,67 @@ class WorkspaceSpec(_Cfg):
     respect_gitignore: bool = True
     max_file_bytes: int = Field(default=256 * 1024, ge=1)
     max_total_bytes: int = Field(default=2 * 1024 * 1024, ge=1)
+    #: The owner approves sending this workspace's (filtered) file content to remote providers.
+    #: Remote use additionally needs the provider ``remote`` flag, ``AppConfig.allow_remote`` and
+    #: the per-request ``allow_remote``. Default: never.
+    allow_remote: bool = False
+
+
+#: Gemini model slugs AGY may use (Gemini quota pool only; Claude/GPT-via-AGY are refused).
+_AGY_MODEL_RE = r"^gemini-[a-z0-9.-]{1,60}$"
+
+
+class AgySpec(_Cfg):
+    """Antigravity CLI worker settings (kind = "agy"). See docs/agy.md for the verified behaviour
+    these defaults rely on. There is deliberately no way to pass raw CLI flags or environment."""
+
+    #: Absolute path to the verified ``agy`` executable (never resolved via PATH).
+    executable: str
+    #: Exact Gemini model slugs from ``agy models`` that routing may use, cheapest first.
+    allowed_models: tuple[str, ...] = Field(min_length=1)
+    #: CLI versions accepted (inclusive lower, exclusive upper bound, dotted numeric).
+    min_version: str = "1.5.25"
+    max_version_exclusive: str = "1.6"
+    max_task_seconds: float = Field(default=600.0, gt=0, le=3600)
+    max_concurrency: int = Field(default=1, ge=1, le=8)
+    max_output_bytes: int = Field(default=4 * 1024 * 1024, ge=64 * 1024)
+    #: Paid overage is never allowed in this phase; the literal type makes any other value invalid.
+    allow_paid_overage: Literal[False] = False
+    #: The account-level "AI Credit Overages" setting is not readable from the CLI (docs/agy.md);
+    #: the owner must state it here. Anything other than "never" blocks dispatch.
+    overage_policy_attested: Literal["never", "unverified"] = "unverified"
+    overage_attested_on: str | None = None
+    #: Local guard when quota cannot be observed (NOT a vendor allowance).
+    unknown_quota_job_cap: int = Field(default=20, ge=0)
+    quota_unknown_cooldown_seconds: float = Field(default=900.0, ge=0)
+    quota_snapshot_ttl_s: float = Field(default=120.0, ge=0)
+    #: Stop dispatching when any Gemini bucket's remaining fraction is at or below this value.
+    min_remaining_fraction: float = Field(default=0.0, ge=0.0, lt=1.0)
+    #: Continuation of a previous AGY conversation is not supported in P0.
+    enable_continuation: Literal[False] = False
+
+    @model_validator(mode="after")
+    def _check(self) -> AgySpec:
+        import re
+        from pathlib import PurePath, PureWindowsPath
+
+        exe = self.executable
+        if not (PureWindowsPath(exe).is_absolute() or exe.startswith("/")):
+            raise ValueError("agy.executable must be an absolute path")
+        name = PurePath(exe.replace("\\", "/")).name.lower()
+        if name not in ("agy", "agy.exe"):
+            raise ValueError("agy.executable must point at the agy binary (not a shim, wrapper or gemini)")
+        for m in self.allowed_models:
+            if not re.match(_AGY_MODEL_RE, m):
+                raise ValueError(f"agy model {m!r} is not a Gemini slug; only the Gemini quota pool is allowed")
+        if len(set(self.allowed_models)) != len(self.allowed_models):
+            raise ValueError("duplicate agy model")
+        return self
 
 
 class ProviderSpec(_Cfg):
     id: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
-    kind: Literal["ollama", "openai_compat"]
+    kind: Literal["ollama", "openai_compat", "agy"]
     base_url: str = "http://127.0.0.1:11434"
     #: Must be True for any non-loopback base_url. Remote use additionally requires
     #: ``AppConfig.allow_remote`` and per-request ``allow_remote``.
@@ -70,6 +126,19 @@ class ProviderSpec(_Cfg):
     #: budget thinking and returned no JSON answer. Non-thinking models accept the flag.
     #: ``"on"`` sends ``think: true``; ``"model_default"`` omits the flag.
     think: Literal["off", "on", "model_default"] = "off"
+    #: Required for (and only valid with) kind = "agy".
+    agy: AgySpec | None = None
+
+    @model_validator(mode="after")
+    def _kind_fields(self) -> ProviderSpec:
+        if self.kind == "agy":
+            if self.agy is None:
+                raise ValueError("kind = 'agy' requires an [providers.agy] table")
+            if not self.remote:
+                raise ValueError("an agy provider is a cloud worker and must set remote = true")
+        elif self.agy is not None:
+            raise ValueError("the agy table is only valid with kind = 'agy'")
+        return self
 
 
 class SchedulerSpec(_Cfg):
@@ -91,6 +160,9 @@ class StorageSpec(_Cfg):
     cache_max_entries: int = Field(default=5000, ge=0)
     allow_unresolved_model_cache: bool = False
     busy_timeout_ms: int = Field(default=5000, ge=0)
+    #: Oversized task outputs are kept as retrievable artifacts for this long.
+    artifact_ttl_s: float = Field(default=24 * 3600, gt=0)
+    artifact_max_bytes: int = Field(default=4 * 1024 * 1024, ge=1024)
 
 
 class ValidationProfileSpec(_Cfg):
@@ -127,6 +199,8 @@ class AppConfig(_Cfg):
     limits: LimitsSpec = LimitsSpec()
     allow_remote: bool = False
     allow_patch_apply: bool = False
+    #: IANA zone for calendar buckets in usage reports (stored timestamps are UTC epoch seconds).
+    timezone: str = "America/New_York"
 
     @model_validator(mode="after")
     def _check(self) -> AppConfig:
@@ -141,6 +215,12 @@ class AppConfig(_Cfg):
         names = [v.name for v in self.validation_profiles]
         if len(set(names)) != len(names):
             raise ValueError("duplicate validation profile name")
+        from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+        try:
+            ZoneInfo(self.timezone)
+        except (ZoneInfoNotFoundError, ValueError) as exc:
+            raise ValueError(f"unknown timezone {self.timezone!r}") from exc
         return self
 
     def workspace(self, workspace_id: str) -> WorkspaceSpec | None:

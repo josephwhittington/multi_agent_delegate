@@ -23,6 +23,46 @@
           "title": "Allow Remote",
           "type": "boolean"
         },
+        "allowed_providers": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Allowed Providers"
+        },
+        "baseline_task_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Baseline Task Id"
+        },
+        "claude_overhead_tokens": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Claude Overhead Tokens"
+        },
         "context_tokens": {
           "default": 4096,
           "maximum": 262144,
@@ -37,6 +77,18 @@
           },
           "title": "Dependency Ids",
           "type": "array"
+        },
+        "idempotency_key": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Idempotency Key"
         },
         "max_output_tokens": {
           "default": 1024,
@@ -64,6 +116,18 @@
           "default": null,
           "title": "Model Hint"
         },
+        "orchestrator_session_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Orchestrator Session Id"
+        },
         "output_schema": {
           "anyOf": [
             {
@@ -76,6 +140,18 @@
           ],
           "default": null,
           "title": "Output Schema"
+        },
+        "preferred_provider": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Preferred Provider"
         },
         "priority": {
           "$ref": "#/$defs/Priority",
