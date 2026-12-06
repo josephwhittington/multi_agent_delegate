@@ -54,7 +54,12 @@ def main() -> None:
         print("warning:", str(w)[:300])
     for v in res.get("validation", [])[:4]:
         failed = [c for c in v.get("checks", []) if not c.get("passed")]
-        print("validation passed:", v.get("passed"), "failed checks:", [(c["name"], c.get("detail", "")[:200]) for c in failed])
+        print(
+            "validation passed:",
+            v.get("passed"),
+            "failed checks:",
+            [(c["name"], c.get("detail", "")[:200]) for c in failed],
+        )
     usage = res.get("usage") or {}
     print("usage:", {k: usage.get(k) for k in ("input_tokens", "output_tokens", "total_tokens")})
     diff = _find_diff(output)
