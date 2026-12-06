@@ -868,6 +868,15 @@ class DelegateServiceImpl:
         else:
             source = TokenCountSource.ESTIMATED
         vram = [u.peak_vram_bytes for u in usages if u.peak_vram_bytes is not None]
+        # Native AI credits (Copilot): summed over attempts that report them; "estimated" if any
+        # contributing attempt was an estimate. Null when no attempt reported credits.
+        credit_usages = [u for u in usages if u.ai_credits is not None]
+        credits = math.fsum(u.ai_credits for u in credit_usages if u.ai_credits is not None) if credit_usages else None
+        credit_source = (
+            None
+            if not credit_usages
+            else ("provider" if all(u.ai_credits_source == "provider" for u in credit_usages) else "estimated")
+        )
         return Usage(
             input_tokens=_sum_or_none([u.input_tokens for u in usages]),
             output_tokens=_sum_or_none([u.output_tokens for u in usages]),
@@ -876,6 +885,8 @@ class DelegateServiceImpl:
             total_tokens=_sum_or_none([u.total_tokens for u in usages]),
             peak_vram_bytes=max(vram) if vram else None,
             token_count_source=source,
+            ai_credits=credits,
+            ai_credits_source=credit_source,
         )
 
     def _omission_warnings(self, run: _Run) -> list[str]:

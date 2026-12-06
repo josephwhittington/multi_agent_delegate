@@ -83,7 +83,10 @@ def main(argv: list[str] | None = None) -> int:
     # Default: success
     events = [
         {"type": "session.start", "data": {"sessionId": "sess-1", "model": ns.model}},
-        {"type": "assistant.message", "data": {"role": "assistant", "content": "The answer is 42."}},
+        {
+            "type": "assistant.message",
+            "data": {"role": "assistant", "content": json.dumps({"summary": "The answer is 42.", "key_points": ["a"]})},
+        },
         {
             "type": "result",
             "data": {

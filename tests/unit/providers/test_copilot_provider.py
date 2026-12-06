@@ -121,7 +121,7 @@ async def test_success_flags_env_and_usage(tmp_path: Path) -> None:
     assert p.remote is True
     assert "CopilotProvider" in repr(p)
     resp = await p.generate(make_req(), CancellationToken())
-    assert resp.text == "The answer is 42."
+    assert json.loads(resp.text)["summary"] == "The answer is 42."
     assert resp.model_id == "gpt-4.1"
     assert resp.usage.ai_credits == pytest.approx(1.5)
     assert resp.usage.input_tokens == 100
