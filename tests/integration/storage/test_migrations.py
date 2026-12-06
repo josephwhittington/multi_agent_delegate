@@ -101,7 +101,7 @@ async def test_upgrade_from_hand_built_v1(make_store: StoreFactory, db_path: Pat
     # v2 recovery column works on pre-existing rows (run_id NULL => previous process).
     assert await store.recover_interrupted() == ["old-job"]
     await store.close()
-    assert _versions(db_path) == [1, 2]
+    assert _versions(db_path) == list(range(1, LATEST_VERSION + 1))
     with closing(_raw(db_path)) as c:
         assert c.execute("SELECT last_accessed_at FROM cache_entries WHERE key_digest='d1'").fetchone()[0] == 42.0
 

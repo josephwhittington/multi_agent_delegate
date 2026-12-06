@@ -632,6 +632,8 @@ class JobRecord(_Model):
     error_code: str | None = None
     created_at: float
     updated_at: float
+    idempotency_key: str | None = None
+    session_id: str | None = None
 
 
 class MetricSample(_Model):
@@ -679,6 +681,126 @@ class MetricsSummary(_Model):
     #: Explicitly labelled; never presented as billing data.
     estimated_claude_tokens_avoided: int | None = None
     note: str = "token savings are estimates, not billing data"
+
+
+# ---------------------------------------------------------------- token-savings ledger
+
+WorkerKind = Literal["local", "agy", "gemini_cli", "remote_api"]
+
+
+class UsageObservation(_Model):
+    """One worker run (all its internal attempts) in the savings ledger. Numbers and ids only.
+
+    Idempotent on ``(run_id, attempt_id, source_event)``. ``logical_task_id`` groups repeated runs
+    of the same piece of work (caller retries) so accepted work is counted once."""
+
+    run_id: str
+    attempt_id: str = "final"
+    source_event: str = "service"
+    session_id: str | None = None
+    logical_task_id: str
+    parent_id: str | None = None
+    worker_kind: WorkerKind
+    provider_id: str | None = None
+    requested_model: str | None = None
+    actual_model: str | None = None
+    task_type: TaskType
+    status: Status
+    accepted: bool
+    validation_passed: bool | None = None
+    attempts: int = Field(default=1, ge=0)
+    cache_hit: bool = False
+    input_tokens: int | None = Field(default=None, ge=0)
+    output_tokens: int | None = Field(default=None, ge=0)
+    cached_tokens: int | None = Field(default=None, ge=0)
+    thinking_tokens: int | None = Field(default=None, ge=0)
+    total_tokens: int | None = Field(default=None, ge=0)
+    usage_source: TokenCountSource = TokenCountSource.UNAVAILABLE
+    result_bytes: int | None = Field(default=None, ge=0)
+    #: Estimated size of the staged context (drives the baseline size bucket).
+    context_tokens: int | None = Field(default=None, ge=0)
+    claude_overhead_tokens: int | None = Field(default=None, ge=0)
+    overhead_source: Literal["caller", "estimated", "none"] = "none"
+    baseline_task_id: str | None = None
+    recorded_at: float
+
+
+class SavingsBaseline(_Model):
+    """Aggregate direct-Claude cost for one task class and size bucket, from opt-in paired runs."""
+
+    version: str = Field(min_length=1, max_length=64)
+    task_type: TaskType
+    size_bucket: Literal["s", "m", "l"]
+    direct_claude_tokens: float = Field(ge=0)
+    sample_count: int = Field(ge=1)
+    stdev_tokens: float | None = Field(default=None, ge=0)
+    method: str = Field(min_length=1, max_length=500)
+    created_at: float
+
+
+class SavingsQuery(_Model):
+    """Resolved (absolute, half-open) filter for a savings report."""
+
+    start_at: float | None = None
+    end_at: float | None = None
+    session_id: str | None = None
+    worker_kinds: tuple[WorkerKind, ...] | None = None
+    model: str | None = None
+    breakdown_by: Literal["provider", "model", "task_type", "day"] = "model"
+    timezone: str = "UTC"
+    page_size: int = Field(default=20, ge=1, le=100)
+    offset: int = Field(default=0, ge=0)
+
+
+class WorkerTotals(_Model):
+    """Measured worker usage plus the (estimated) Claude-side comparison for one slice of data."""
+
+    key: str
+    attempted_tasks: int = 0
+    completed_tasks: int = 0
+    failed_tasks: int = 0
+    retry_count: int = 0
+    cache_hits: int = 0
+    runs: int = 0
+    input_tokens: int | None = None
+    output_tokens: int | None = None
+    total_tokens: int | None = None
+    runs_with_known_tokens: int = 0
+    runs_with_estimated_tokens: int = 0
+    runs_with_missing_tokens: int = 0
+    wasted_runs: int = 0
+    wasted_total_tokens: int | None = None
+    observed_claude_overhead_tokens: int | None = None
+    estimated_claude_overhead_tokens: int | None = None
+    overhead_is_partial: bool = True
+    comparable_tasks: int = 0
+    estimated_direct_claude_tokens: int | None = None
+    estimated_net_claude_tokens_saved: int | None = None
+    estimated_savings_percent: float | None = None
+    estimate_coverage: float | None = None
+
+
+class TokenSavingsReport(_Model):
+    scope: str
+    start_at: float | None = None
+    end_at: float | None = None
+    timezone: str
+    session_id: str | None = None
+    worker_kind: str
+    totals: WorkerTotals
+    #: Separate rows per worker kind (local vs AGY are never mixed into one estimate).
+    by_worker: tuple[WorkerTotals, ...] = ()
+    breakdown_by: str
+    breakdown: tuple[WorkerTotals, ...] = ()
+    next_cursor: str | None = None
+    baseline_version: str | None = None
+    baseline_sample_count: int | None = None
+    unknown_token_task_count: int = 0
+    warnings: tuple[str, ...] = ()
+    note: str = (
+        "Savings are estimates against an opt-in direct-Claude baseline; worker tokens are not Claude tokens "
+        "and are never subtracted from them. Not billing data, not remaining Claude quota."
+    )
 
 
 def is_sha256(v: str) -> bool:
