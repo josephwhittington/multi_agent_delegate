@@ -90,6 +90,8 @@ SELECT
       THEN 1 ELSE 0 END)                               AS known_runs,
   SUM(CASE WHEN usage_source = 'estimated' THEN 1 ELSE 0 END) AS estimated_runs,
   SUM(CASE WHEN COALESCE(total_tokens, input_tokens + output_tokens) IS NULL THEN 1 ELSE 0 END) AS missing_runs,
+  SUM(ai_credits)                                      AS ai_credits,
+  SUM(CASE WHEN ai_credits IS NOT NULL THEN 1 ELSE 0 END) AS ai_credits_known_rows,
   SUM(CASE WHEN accepted = 0 THEN 1 ELSE 0 END)        AS wasted_runs,
   SUM(CASE WHEN accepted = 0 THEN COALESCE(total_tokens, input_tokens + output_tokens) END) AS wasted_tokens,
   SUM(CASE WHEN overhead_source = 'caller' THEN claude_overhead_tokens END)    AS overhead_observed,
@@ -141,6 +143,8 @@ SELECT {key} AS k,
   SUM(t.known_runs)                             AS known_runs,
   SUM(t.estimated_runs)                         AS estimated_runs,
   SUM(t.missing_runs)                           AS missing_runs,
+  SUM(t.ai_credits)                             AS ai_credits,
+  SUM(t.ai_credits_known_rows)                  AS ai_credits_known_rows,
   SUM(CASE WHEN t.missing_runs = t.runs THEN 1 ELSE 0 END) AS unknown_tasks,
   SUM(t.wasted_runs)                            AS wasted_runs,
   SUM(t.wasted_tokens)                          AS wasted_tokens,
@@ -189,6 +193,7 @@ def _totals(row: sqlite3.Row | None, key: str) -> WorkerTotals:
     net = round(row["net"] - (row["failed_overhead"] or 0)) if has_estimate else None
     pct = round(100.0 * net / direct, 1) if has_estimate and direct and net is not None else None
     observed, estimated = opt("overhead_observed"), opt("overhead_estimated")
+    raw_credits = row["ai_credits"]
     return WorkerTotals(
         key=key,
         attempted_tasks=int(row["attempted"] or 0),
@@ -203,6 +208,8 @@ def _totals(row: sqlite3.Row | None, key: str) -> WorkerTotals:
         runs_with_known_tokens=int(row["known_runs"] or 0),
         runs_with_estimated_tokens=int(row["estimated_runs"] or 0),
         runs_with_missing_tokens=int(row["missing_runs"] or 0),
+        ai_credits=None if raw_credits is None else float(raw_credits),
+        ai_credits_known_rows=int(row["ai_credits_known_rows"] or 0),
         wasted_runs=int(row["wasted_runs"] or 0),
         wasted_total_tokens=opt("wasted_tokens"),
         observed_claude_overhead_tokens=observed,

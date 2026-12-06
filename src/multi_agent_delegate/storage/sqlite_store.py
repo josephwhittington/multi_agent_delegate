@@ -686,6 +686,8 @@ class SqliteStore:
             obs.thinking_tokens,
             obs.total_tokens,
             obs.usage_source.value,
+            obs.ai_credits,
+            obs.ai_credits_source,
             obs.result_bytes,
             obs.context_tokens,
             obs.claude_overhead_tokens,
@@ -697,8 +699,9 @@ class SqliteStore:
             "INSERT OR IGNORE INTO usage_observations(run_id, attempt_id, source_event, session_id,"  # noqa: S608
             " logical_task_id, parent_id, worker_kind, provider_id, requested_model, actual_model, task_type,"
             " status, accepted, validation_passed, attempts, cache_hit, input_tokens, output_tokens,"
-            " cached_tokens, thinking_tokens, total_tokens, usage_source, result_bytes, context_tokens,"
-            " claude_overhead_tokens, overhead_source, baseline_task_id, recorded_at)"
+            " cached_tokens, thinking_tokens, total_tokens, usage_source, ai_credits, ai_credits_source,"
+            " result_bytes, context_tokens, claude_overhead_tokens, overhead_source, baseline_task_id,"
+            " recorded_at)"
             " VALUES (" + ",".join("?" for _ in row) + ")"
         )
 

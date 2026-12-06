@@ -439,6 +439,8 @@ class DelegateServiceImpl:
             thinking_tokens=u.thinking_tokens,
             total_tokens=u.total_tokens,
             usage_source=u.token_count_source,
+            ai_credits=u.ai_credits,
+            ai_credits_source=u.ai_credits_source if u.ai_credits_source is not None else "none",
             result_bytes=len(out_json.encode()) if out_json else None,
             context_tokens=ctx.context_tokens,
             claude_overhead_tokens=overhead,

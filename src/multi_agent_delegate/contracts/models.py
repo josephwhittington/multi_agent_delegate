@@ -775,6 +775,8 @@ class WorkerTotals(_Model):
     runs_with_known_tokens: int = 0
     runs_with_estimated_tokens: int = 0
     runs_with_missing_tokens: int = 0
+    ai_credits: float | None = None
+    ai_credits_known_rows: int = 0
     wasted_runs: int = 0
     wasted_total_tokens: int | None = None
     observed_claude_overhead_tokens: int | None = None

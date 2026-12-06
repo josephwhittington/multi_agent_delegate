@@ -3,6 +3,7 @@
 from .config import (
     AgySpec,
     AppConfig,
+    CopilotSpec,
     LimitsSpec,
     ProviderSpec,
     SchedulerSpec,
@@ -40,6 +41,7 @@ __all__ = [
     "Clock",
     "ConfigError",
     "ContextBuilder",
+    "CopilotSpec",
     "Deadline",
     "DelegateError",
     "DelegateService",

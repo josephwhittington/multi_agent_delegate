@@ -174,6 +174,14 @@ MIGRATIONS: tuple[Migration, ...] = (
             "CREATE INDEX artifacts_expiry ON artifacts(expires_at)",
         ),
     ),
+    Migration(
+        4,
+        "copilot_ai_credits",
+        (
+            "ALTER TABLE usage_observations ADD COLUMN ai_credits REAL",
+            "ALTER TABLE usage_observations ADD COLUMN ai_credits_source TEXT NOT NULL DEFAULT 'none'",
+        ),
+    ),
 )
 
 LATEST_VERSION: int = MIGRATIONS[-1].version
